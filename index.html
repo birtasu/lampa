@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>КіноТрекер — Особиста база серіалів</title>
+  <title>КіноТрекер — Особиста база</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -15,121 +15,154 @@
       --accent: #6366f1;
       --accent-hover: #4f46e5;
       --success: #10b981;
-      --warning: #f59e0b;
       --danger: #ef4444;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 60px; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 48px; }
 
     header {
       position: sticky; top: 0; z-index: 50;
-      background: rgba(11, 14, 20, 0.9); backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border); padding: 14px 20px;
+      background: rgba(11, 14, 20, 0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 10px 14px;
     }
     .header-inner {
-      max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap;
-      align-items: center; justify-content: space-between; gap: 12px;
+      max-width: 1200px; margin: 0 auto; display: flex;
+      align-items: center; justify-content: space-between; gap: 10px;
     }
-    .brand { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .brand { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; }
     .brand span { color: var(--accent); }
 
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .header-actions { display: flex; gap: 8px; align-items: center; position: relative; }
     button, .btn {
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 10px; font-size: 0.88rem; font-weight: 600;
-      cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 11px; border-radius: 9px; font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; gap: 5px;
     }
     button:hover { background: var(--surface-hover); border-color: #3b4761; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.primary:hover { background: var(--accent-hover); }
     button.danger { color: #fca5a5; border-color: rgba(239,68,68,0.3); }
 
-    main { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+    .dropdown-menu {
+      position: absolute; right: 0; top: calc(100% + 6px);
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      min-width: 225px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      display: none; flex-direction: column; gap: 2px; z-index: 60;
+    }
+    .dropdown-menu.open { display: flex; }
+    .dropdown-menu button {
+      width: 100%; justify-content: flex-start; border: none; background: transparent;
+      padding: 9px 11px; border-radius: 8px; font-weight: 500;
+    }
+    .dropdown-menu button:hover { background: var(--surface-hover); }
+    .dropdown-divider { height: 1px; background: var(--border); margin: 4px 0; }
+    .stats-mini { padding: 6px 11px; font-size: 0.76rem; color: var(--muted); line-height: 1.4; }
 
-    .tabs {
-      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 18px;
-      border-bottom: 1px solid var(--border);
-    }
-    .tab {
-      white-space: nowrap; background: transparent; border: 1px solid transparent;
-      color: var(--muted); padding: 8px 14px; border-radius: 10px; font-weight: 600;
-    }
-    .tab.active { background: var(--surface); color: var(--text); border-color: var(--border); }
-    .badge {
-      background: rgba(99, 102, 241, 0.2); color: #a5b4fc;
-      padding: 2px 7px; border-radius: 999px; font-size: 0.75rem; margin-left: 4px;
-    }
+    main { max-width: 1200px; margin: 14px auto; padding: 0 12px; }
 
     .toolbar {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; align-items: center; justify-content: space-between;
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center;
     }
-    .search-box {
-      flex: 1; min-width: 220px; background: var(--surface); border: 1px solid var(--border);
-      color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 0.92rem;
-    }
-
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px;
-    }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      overflow: hidden; display: flex; flex-direction: column; transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-    .card:hover { transform: translateY(-3px); border-color: #3f4d6b; }
-    .poster-wrap {
-      position: relative; width: 100%; aspect-ratio: 2/3; background: #10141d; overflow: hidden;
-    }
-    .poster-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .poster-fallback {
-      width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 16px; text-align: center; background: linear-gradient(135deg, #161b26 0%, #242b3d 100%);
-    }
-    .poster-fallback .title-art { font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 6px; }
-    .rating-pill {
-      position: absolute; top: 10px; left: 10px; background: rgba(11,14,20,0.85);
-      backdrop-filter: blur(6px); padding: 4px 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 700;
-      color: #fbbf24; border: 1px solid rgba(251,191,36,0.3);
-    }
-    .user-rating-pill {
-      position: absolute; top: 10px; right: 10px; background: rgba(99,102,241,0.92);
-      padding: 4px 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; color: #fff;
-    }
-
-    .card-body { padding: 14px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
-    .card-title { font-size: 1.02rem; font-weight: 700; line-height: 1.25; }
-    .card-meta { font-size: 0.78rem; color: var(--muted); }
-    .card-desc {
-      font-size: 0.82rem; color: #b8c4d9; line-height: 1.4;
-      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-    }
-    .card-footer { margin-top: auto; padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
     select, input[type="number"], input[type="text"], textarea {
-      width: 100%; background: #0f131b; color: var(--text); border: 1px solid var(--border);
-      padding: 7px 10px; border-radius: 8px; font-size: 0.85rem;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 9px; font-size: 0.84rem;
     }
-    .row { display: flex; gap: 6px; align-items: center; }
+    .status-select { font-weight: 600; min-width: 165px; }
+    .search-box { flex: 1; min-width: 160px; }
 
     .status-banner {
       background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.35);
-      border-radius: 12px; padding: 12px 16px; margin-bottom: 18px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      font-size: 0.88rem;
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.82rem;
     }
+
+    /* Компактна сітка з меншими постерами */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 480px) {
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #3f4d6b; }
+    .poster-wrap {
+      position: relative; width: 100%; aspect-ratio: 2/3; background: #10141d;
+      overflow: hidden; cursor: pointer;
+    }
+    .poster-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .poster-fallback {
+      width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 10px; text-align: center;
+      background: linear-gradient(135deg, #161b26 0%, #242b3d 100%);
+    }
+    .poster-fallback .title-art { font-size: 0.9rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
+
+    .badge-tl, .badge-tr, .badge-bl {
+      position: absolute; font-size: 0.7rem; font-weight: 700; padding: 3px 6px;
+      border-radius: 6px; backdrop-filter: blur(6px);
+    }
+    .badge-tl {
+      top: 6px; left: 6px; background: rgba(11,14,20,0.85); color: #fbbf24;
+      border: 1px solid rgba(251,191,36,0.3);
+    }
+    .badge-tr {
+      top: 6px; right: 6px; background: rgba(99,102,241,0.92); color: #fff;
+    }
+    .badge-bl {
+      bottom: 6px; left: 6px; background: rgba(11,14,20,0.85); color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .card-body { padding: 9px; display: flex; flex-direction: column; flex: 1; gap: 4px; }
+    .card-title {
+      font-size: 0.86rem; font-weight: 700; line-height: 1.25; cursor: pointer;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-meta { font-size: 0.72rem; color: var(--muted); }
+    .card-footer { margin-top: auto; padding-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+    .card-footer select { padding: 5px 6px; font-size: 0.76rem; }
+    .row { display: flex; gap: 5px; align-items: center; }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px);
-      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 14px;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      width: 100%; max-width: 480px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
     }
-    .modal h2 { font-size: 1.2rem; }
-    .modal label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 4px; }
-    .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
-    .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+    .modal h2 { font-size: 1.12rem; }
+    .modal label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    .hint { font-size: 0.76rem; color: var(--muted); line-height: 1.4; }
+    .empty { text-align: center; padding: 40px 16px; color: var(--muted); font-size: 0.9rem; }
+
+    .search-results {
+      display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto;
+      margin-top: 4px;
+    }
+    .sr-item {
+      display: flex; gap: 10px; align-items: center; background: #0f131b;
+      border: 1px solid var(--border); border-radius: 10px; padding: 7px;
+    }
+    .sr-item img { width: 44px; height: 66px; object-fit: cover; border-radius: 6px; background: #1e2533; flex-shrink: 0; }
+    .sr-info { flex: 1; min-width: 0; }
+    .sr-title { font-size: 0.86rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sr-meta { font-size: 0.74rem; color: var(--muted); }
+
+    .detail-header { display: flex; gap: 14px; }
+    .detail-poster { width: 105px; height: 158px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: #10141d; }
+    .detail-desc { font-size: 0.85rem; line-height: 1.5; color: #cbd5e1; }
   </style>
 </head>
 <body>
@@ -137,74 +170,100 @@
 <header>
   <div class="header-inner">
     <div class="brand">🎬 Кіно<span>Трекер</span></div>
-    <div class="actions">
-      <button onclick="openAddModal()" class="primary">➕ Додати серіал</button>
-      <button onclick="openSettingsModal()">🔑 TMDB API</button>
-      <button onclick="exportJSON()">💾 Експорт JSON</button>
-      <button onclick="document.getElementById('importFile').click()">📂 Імпорт</button>
+    <div class="header-actions">
+      <button onclick="openAddModal()" class="primary">➕ Додати</button>
+      <button onclick="toggleMenu(event)" id="menuBtn">⚙️ Меню</button>
+      <div class="dropdown-menu" id="mainMenu">
+        <div class="stats-mini" id="menuStats">Завантаження...</div>
+        <div class="dropdown-divider"></div>
+        <button onclick="openSettingsModal(); closeMenu();">🔑 Налаштування TMDB API</button>
+        <button onclick="syncAllMetadataFromTMDB(); closeMenu();">🔄 Оновити постери / сезони</button>
+        <div class="dropdown-divider"></div>
+        <button onclick="exportJSON(); closeMenu();">💾 Експорт JSON</button>
+        <button onclick="document.getElementById('importFile').click(); closeMenu();">📂 Імпорт JSON</button>
+      </div>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
     </div>
   </div>
 </header>
 
 <main>
-  <div class="tabs" id="tabs">
-    <button class="tab active" data-tab="watched">✅ Переглянуто <span class="badge" id="cnt-watched">0</span></button>
-    <button class="tab" data-tab="watching">▶️ Дивлюсь зараз <span class="badge" id="cnt-watching">0</span></button>
-    <button class="tab" data-tab="planned">⏳ В очікуванні <span class="badge" id="cnt-planned">0</span></button>
-    <button class="tab" data-tab="recommendations">✨ Рекомендації <span class="badge" id="cnt-recs">0</span></button>
+  <div class="toolbar">
+    <select id="statusFilter" class="status-select" onchange="onStatusFilterChange()">
+      <option value="watched" id="opt-watched">✅ Переглянуто (0)</option>
+      <option value="watching" id="opt-watching">▶️ Дивлюсь зараз (0)</option>
+      <option value="planned" id="opt-planned">⏳ В очікуванні (0)</option>
+      <option value="all" id="opt-all">📋 Усі записи (0)</option>
+      <option value="recommendations" id="opt-recs">✨ Рекомендації (0)</option>
+    </select>
+
+    <select id="typeFilter" onchange="render()">
+      <option value="all">Усі типи</option>
+      <option value="tv">Серіали</option>
+      <option value="movie">Фільми</option>
+    </select>
+
+    <input type="text" id="searchInput" class="search-box" placeholder="Фільтр у списку..." oninput="render()" />
+
+    <select id="sortSelect" onchange="render()">
+      <option value="userRating">Мій рейтинг</option>
+      <option value="imdb">Рейтинг IMDb</option>
+      <option value="title">За назвою</option>
+    </select>
   </div>
 
   <div id="recsBanner" class="status-banner" style="display:none;">
     <div id="recsStatusText">Оновлюється раз на день на основі ваших оцінок (≥ 8).</div>
-    <div class="row">
-      <button onclick="refreshRecommendations(true)" class="primary">🔄 Оновити зараз</button>
-    </div>
-  </div>
-
-  <div class="toolbar">
-    <input type="text" id="searchInput" class="search-box" placeholder="Пошук за назвою або описом..." oninput="render()" />
-    <select id="sortSelect" style="width:auto;" onchange="render()">
-      <option value="userRating">Сортувати: Мій рейтинг</option>
-      <option value="imdb">Сортувати: Рейтинг IMDb/TMDB</option>
-      <option value="title">Сортувати: За назвою</option>
-    </select>
+    <button onclick="refreshRecommendations(true)" class="primary">🔄 Оновити</button>
   </div>
 
   <div id="grid" class="grid"></div>
 </main>
 
-<!-- Modal: Add / Edit Series -->
+<!-- Modal: Search TMDB & Add -->
 <div class="modal-backdrop" id="addModal">
   <div class="modal">
-    <h2>Додати серіал</h2>
-    <div>
-      <label>Назва серіалу (укр. або англ.)</label>
-      <input type="text" id="newTitle" placeholder="Наприклад: Розрив (Severance)" />
+    <h2>Пошук у TMDB та додавання</h2>
+    <div class="row">
+      <input type="text" id="tmdbSearchInput" style="flex:1" placeholder="Наприклад: Король, Сіло, Дюна..." onkeydown="if(event.key==='Enter') searchTMDB()" />
+      <button class="primary" onclick="searchTMDB()">🔍 Шукати</button>
     </div>
     <div class="row">
-      <div style="flex:1">
-        <label>Статус</label>
-        <select id="newStatus">
-          <option value="planned">В очікуванні</option>
-          <option value="watching">Дивлюсь зараз</option>
-          <option value="watched">Переглянуто</option>
-        </select>
-      </div>
-      <div style="width:110px">
-        <label>Мій рейтинг</label>
-        <input type="number" id="newUserRating" min="1" max="10" step="0.5" placeholder="1-10" />
-      </div>
+      <select id="quickAddStatus" style="flex:1">
+        <option value="planned">Додати в: ⏳ В очікуванні</option>
+        <option value="watching">Додати в: ▶️ Дивлюсь зараз</option>
+        <option value="watched">Додати в: ✅ Переглянуто</option>
+      </select>
     </div>
-    <div>
-      <label>Короткий опис</label>
-      <textarea id="newDesc" rows="3" placeholder="Необов'язково — підтягнеться з TMDB, якщо є ключ"></textarea>
-    </div>
-    <div class="row" style="justify-content:flex-end; margin-top:6px;">
-      <button onclick="closeModals()">Скасувати</button>
-      <button class="primary" onclick="addSeries()">Зберегти</button>
+    <div id="tmdbSearchStatus" class="hint">Введіть назву для живого пошуку фільмів і серіалів.</div>
+    <div id="tmdbSearchResults" class="search-results"></div>
+
+    <div class="dropdown-divider"></div>
+    <details>
+      <summary class="hint" style="cursor:pointer; font-weight:600;">Або додати вручну</summary>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+        <input type="text" id="newTitle" placeholder="Назва" />
+        <div class="row">
+          <select id="newType" style="flex:1">
+            <option value="tv">Серіал</option>
+            <option value="movie">Фільм</option>
+          </select>
+          <input type="number" id="newUserRating" min="1" max="10" step="0.5" placeholder="Оцінка 1-10" style="width:110px" />
+        </div>
+        <textarea id="newDesc" rows="2" placeholder="Короткий опис"></textarea>
+        <button class="primary" onclick="addManualSeries()">Додати вручну</button>
+      </div>
+    </details>
+
+    <div class="row" style="justify-content:flex-end;">
+      <button onclick="closeModals()">Закрити</button>
     </div>
   </div>
+</div>
+
+<!-- Modal: Details & Edit -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal" id="detailContent"></div>
 </div>
 
 <!-- Modal: TMDB Settings -->
@@ -212,97 +271,128 @@
   <div class="modal">
     <h2>Налаштування TMDB API</h2>
     <p class="hint">
-      Вставте ваш безкоштовний <strong>TMDB API Key (v3)</strong>. Він зберігається лише у пам'яті вашого браузера (<code>localStorage</code>) і потрібен для живих HD-постерів, описів українською та щоденних персоналізованих рекомендацій.
+      Вставте ваш безкоштовний <strong>TMDB API Key (v3)</strong>. Він зберігається локально у вашому браузері та потрібен для пошуку, постерів, кількості сезонів/серій і щоденних рекомендацій.
     </p>
     <div>
       <label>TMDB API Key (v3)</label>
-      <input type="text" id="tmdbKeyInput" placeholder="Наприклад: a1b2c3d4e5f6..." />
+      <input type="text" id="tmdbKeyInput" style="width:100%" placeholder="Наприклад: a1b2c3d4e5f6..." />
     </div>
     <div class="row" style="flex-wrap:wrap;">
       <button onclick="saveTmdbKey()" class="primary">💾 Зберегти ключ</button>
-      <button onclick="syncAllPostersFromTMDB()">🖼️ Оновити постери для моєї бази</button>
+      <button onclick="syncAllMetadataFromTMDB()">🔄 Оновити всю базу</button>
     </div>
     <p class="hint" id="tmdbSyncMsg"></p>
-    <div class="row" style="justify-content:flex-end; margin-top:6px;">
+    <div class="row" style="justify-content:flex-end;">
       <button onclick="closeModals()">Закрити</button>
     </div>
   </div>
 </div>
 
 <script>
-const STORAGE_KEY = 'kinotracker_data_v2';
+const STORAGE_KEY = 'kinotracker_data_v3';
 const TMDB_KEY_STORAGE = 'kinotracker_tmdb_key';
-const RECS_CACHE_KEY = 'kinotracker_recs_cache';
+const RECS_CACHE_KEY = 'kinotracker_recs_cache_v3';
 
+// Вбудована ваша актуальна база із резервної копії
 const DEFAULT_SERIES = [
-  { id: 'dark', title: 'Пітьма', origTitle: 'Dark', status: 'watched', imdb: 8.7, userRating: 9.5, desc: 'Зникнення двох дітей у маленькому німецькому містечку розкриває таємниці, що пов’язують чотири родини крізь час.' },
-  { id: 'stranger', title: 'Дивні дива', origTitle: 'Stranger Things', status: 'watched', imdb: 8.7, userRating: 8.5, desc: 'У 1980-х у тихому містечку зникає хлопчик, відкриваючи двері до паралельного виміру та таємних експериментів.' },
-  { id: 'blackmirror', title: 'Чорне дзеркало', origTitle: 'Black Mirror', status: 'watched', imdb: 8.7, userRating: 8.5, desc: 'Антологія про темний бік сучасних технологій та їхній вплив на людську природу.' },
-  { id: 'squid', title: 'Гра в кальмара', origTitle: 'Squid Game', status: 'watched', imdb: 8.0, userRating: 8.0, desc: 'Сотні людей у боргах приймають запрошення зіграти в дитячі ігри, де ставкою є життя.' },
-  { id: 'manifest', title: 'Маніфест', origTitle: 'Manifest', status: 'watched', imdb: 7.1, userRating: 7.5, desc: 'Літак приземляється через п’ять із половиною років після зльоту, але для пасажирів минуло лише кілька годин.' },
-  { id: '3body', title: 'Проблема трьох тіл', origTitle: '3 Body Problem', status: 'watched', imdb: 7.5, userRating: 8.0, desc: 'Доленосне рішення молодої жінки в Китаї 1960-х відлунює через час і простір, змушуючи вчених сьогодення рятувати людство.' },
-  { id: 'evil', title: 'Зло', origTitle: 'Evil', status: 'watched', imdb: 7.8, userRating: 8.0, desc: 'Психологиня, священник і технічний експерт розслідують нібито надприродні явища, дива та одержимість.' },
-  { id: 'institute', title: 'Інститут', origTitle: 'The Institute', status: 'watched', imdb: 7.5, userRating: 8.0, desc: 'Історія за романом Стівена Кінга про дітей із надприродними здібностями, утримуваних у секретній установі.' },
-  { id: 'tlou', title: 'Останні з нас', origTitle: 'The Last of Us', status: 'watched', imdb: 8.7, userRating: 9.0, desc: 'Контрабандист Джоел має супроводити дівчинку Еллі через постапокаліптичну Америку, охоплену грибковою пандемією.' },
-  { id: 'from', title: 'Ззовні', origTitle: 'From', status: 'watched', imdb: 7.8, userRating: 9.0, desc: 'Кошмарне містечко в центрі Америки заманює у пастку кожного, хто туди потрапляє, а вночі з лісу виходять монстри.' },
-  { id: 'bodies', title: 'Тіла', origTitle: 'Bodies', status: 'watching', imdb: 7.3, userRating: null, desc: 'Чотири детективи у чотирьох різних епохах Лондона розслідують одне й те саме вбивство.' },
-  { id: '1899', title: '1899', origTitle: '1899', status: 'planned', imdb: 7.3, userRating: null, desc: 'Мігранти, що пливуть на пароплаві з Європи до Нью-Йорка, натрапляють на загадковий покинутий корабель у відкритому морі.' },
-  { id: 'archive81', title: 'Архів 81', origTitle: 'Archive 81', status: 'planned', imdb: 7.3, userRating: null, desc: 'Архівіст відновлює пошкоджені відеокасети та опиняється втягнутим у таємницю небезпечного культу.' },
-  { id: 'alice', title: 'Аліса в Пограниччі', origTitle: 'Alice in Borderland', status: 'planned', imdb: 7.7, userRating: null, desc: 'Геймер і його друзі потрапляють у спорожнілий Токіо, де змушені проходити смертельні ігри на виживання.' },
-  { id: 'ldr', title: 'Любов, смерть і роботи', origTitle: 'Love, Death & Robots', status: 'planned', imdb: 8.4, userRating: null, desc: 'Анімаційна антологія науково-фантастичних, фентезійних та горор-історій для дорослих.' },
-  { id: 'oa', title: 'ОА', origTitle: 'The OA', status: 'planned', imdb: 7.8, userRating: null, desc: 'Зникла сім років тому сліпа дівчина повертається додому з відновленим зором і таємничою історією.' },
-  { id: 'travelers', title: 'Мандрівники', origTitle: 'Travelers', status: 'planned', imdb: 8.0, userRating: null, desc: 'Люди з майбутнього переносять свою свідомість у тіла сучасників, щоб запобігти загибелі людства.' },
-  { id: 'sense8', title: 'Сенс8', origTitle: 'Sense8', status: 'planned', imdb: 8.2, userRating: null, desc: 'Вісім незнайомців із різних куточків світу раптово відчувають тісний ментальний та емоційний зв’язок.' }
+  { id: "custom_1797529196325", title: "Король Талси", origTitle: "Tulsa King", status: "watched", mediaType: "tv", imdb: 8.317, userRating: 7.5, tmdbId: 153312, poster: "https://image.tmdb.org/t/p/w500/11Zu9w5heCOhzNIjQVjAnpiVa9W.jpg", desc: "Історія італійського мафіозі Двайта «Генерала» Манфреді, якого після тривалого ув’язнення відправляють у Талсу, штат Оклахома." },
+  { id: "tmdb_60948", tmdbId: 60948, title: "12 мавп", origTitle: "12 Monkeys", status: "watched", mediaType: "tv", imdb: 7.431, userRating: 9, poster: "https://image.tmdb.org/t/p/w500/4wP5LNYAbbT3ugXHfAym4m5Wnpg.jpg", desc: "Мандрівник у часі Джеймс Коул переміщається з 2043 року, щоб зупинити смертельний вірус." },
+  { id: "tmdb_80752", tmdbId: 80752, title: "Сліпота", origTitle: "See", status: "watched", mediaType: "tv", imdb: 8.079, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/4sItNth75QIQfFo8W2YMYzKKBOK.jpg", desc: "У далекому майбутньому людська раса втратила зір, аж поки не народжуються близнюки, здатні бачити." },
+  { id: "tmdb_68507", tmdbId: 68507, title: "Темні матерії", origTitle: "His Dark Materials", status: "watched", mediaType: "tv", imdb: 7.803, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/fEU4YAD7Lkm8l1t41Mv0PvPO10e.jpg", desc: "Ліра живе в паралельному всесвіті, де переплітаються наука, теологія та магія." },
+  { id: "tmdb_194583", tmdbId: 194583, title: "Ходячі мерці: Мертве місто", origTitle: "The Walking Dead: Dead City", status: "watched", mediaType: "tv", imdb: 7.879, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/uWbFfk15yepoLU6wHUNPm1O7pxA.jpg", desc: "Меґі та Ніґан вирушають до постапокаліптичного Мангеттена." },
+  { id: "tmdb_206586", tmdbId: 206586, title: "Ходячі мерці: Ті, що вижили", origTitle: "The Walking Dead: The Ones Who Live", status: "watched", mediaType: "tv", imdb: 7.977, userRating: 9, poster: "https://image.tmdb.org/t/p/w500/ikkrmqOiUoU3rlOzILhVFGQ1Tpn.jpg", desc: "Історія кохання Ріка Граймса та Мішонн у зміненому світі." },
+  { id: "tmdb_211684", tmdbId: 211684, title: "Ходячі мерці: Деріл Діксон", origTitle: "The Walking Dead: Daryl Dixon", status: "watched", mediaType: "tv", imdb: 7.994, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/lTaF7BhzGSp52Px8a0VyBBIjxIT.jpg", desc: "Деріл Діксон вирушає з Америки до Франції." },
+  { id: "tmdb_106379", tmdbId: 106379, title: "Фолаут", origTitle: "Fallout", status: "watched", mediaType: "tv", imdb: 8.098, userRating: 10, poster: "https://image.tmdb.org/t/p/w500/gzrd8arPmUEJ5fHG9VZ50KUsJqU.jpg", desc: "У постапокаліптичному Лос-Анджелесі громадяни живуть у підземних бункерах після ядерної катастрофи." },
+  { id: "tmdb_288673", tmdbId: 288673, title: "Керрі", origTitle: "Carrie", status: "watched", mediaType: "tv", imdb: 8.2, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/rOU993QukljARjfESWjUqDU19Nj.jpg", desc: "Самотня старшокласниця Керрі Вайт відкриває в собі загадкові телекінетичні здібності." },
+  { id: "tmdb_125988", tmdbId: 125988, title: "Таємниця бункера", origTitle: "Silo", status: "watched", mediaType: "tv", imdb: 8.2, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/fjo0lVGHPHJS2CqrXOyZN379BXK.jpg", desc: "Тисячі людей живуть у великому підземному бункері, а інженер Джулієт розкриває його таємниці." },
+  { id: "tmdb_196322", tmdbId: 196322, title: "Темна матерія", origTitle: "Dark Matter", status: "watched", mediaType: "tv", imdb: 7.789, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/lYNhsVUh9vav65FsaCOAw7IWgyK.jpg", desc: "Викрадений Джейсон Дессен опиняється у своєму альтернативному житті." },
+  { id: "tmdb_1402", tmdbId: 1402, title: "Ходячі мерці", origTitle: "The Walking Dead", status: "watched", mediaType: "tv", imdb: 8.076, userRating: 10, poster: "https://image.tmdb.org/t/p/w500/sP16aETD39NrVycRQsJ5rYjjgGa.jpg", desc: "Невелика група людей бореться за виживання у світі, охопленому зомбі-апокаліпсисом." },
+  { id: "tmdb_69478", tmdbId: 69478, title: "Оповідь служниці", origTitle: "The Handmaid's Tale", status: "watched", mediaType: "tv", imdb: 8.129, userRating: 9, poster: "https://image.tmdb.org/t/p/w500/v17E31MgbCsR82BkjcnGeXHGaNr.jpg", desc: "У тоталітарній Республіці Ґілеад жінок готують до єдиної функції — народження дітей офіцерам." },
+  { id: "tmdb_247721", tmdbId: 247721, title: "Чайна чашка", origTitle: "Teacup", status: "watched", mediaType: "tv", imdb: 6.952, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/gTJuH4VCYWYZ88eWj5UQKs0FTB6.jpg", desc: "Маленька громада в сільській місцевості Джорджії стикається з невідомою смертоносною силою." },
+  { id: "tmdb_1705", tmdbId: 1705, title: "Межа", origTitle: "Fringe", status: "watched", mediaType: "tv", imdb: 8.1, userRating: 7, poster: "https://image.tmdb.org/t/p/w500/zl4XImZTXyGoG8xYq9L00qvQijj.jpg", desc: "Секретний відділ ФБР розслідує незрозумілі феномени та злочини." },
+  { id: "dark", title: "Пітьма", origTitle: "Dark", status: "watched", mediaType: "tv", imdb: 7.282, userRating: 10, tmdbId: 2883, poster: "https://image.tmdb.org/t/p/w500/eRtnI7qTJIiPUmlY3J8TTM3jlT7.jpg", desc: "Зникнення двох дітей у маленькому німецькому містечку розкриває таємниці, що пов’язують чотири родини крізь час." },
+  { id: "stranger", title: "Дивні дива", origTitle: "Stranger Things", status: "watched", mediaType: "tv", imdb: 8.535, userRating: 10, tmdbId: 66732, poster: "https://image.tmdb.org/t/p/w500/x04m6FF6qHpvMn24kQMpqsrDxVK.jpg", desc: "У маленькому містечку зникає хлопчик, і містяни розкривають таємницю секретних експериментів." },
+  { id: "blackmirror", title: "Чорне дзеркало", origTitle: "Black Mirror", status: "watched", mediaType: "tv", imdb: 8.297, userRating: 8.5, tmdbId: 42009, poster: "https://image.tmdb.org/t/p/w500/4M8PQ1C1jJWECgpztQlyHjSA2R2.jpg", desc: "Серіал-антологія про найвидатніші інновації та найгірші риси людства." },
+  { id: "squid", title: "Гра в кальмара", origTitle: "Squid Game", status: "watched", mediaType: "tv", imdb: 6.485, userRating: 8, tmdbId: 204082, poster: "https://image.tmdb.org/t/p/w500/dyfUJpv77qzvZ4l2fvuEp7G6n1B.jpg", desc: "Змагальна гра на виживання за величезний грошовий приз." },
+  { id: "manifest", title: "Маніфест", origTitle: "Manifest", status: "watched", mediaType: "tv", imdb: 7.582, userRating: 7.5, tmdbId: 79696, poster: "https://image.tmdb.org/t/p/w500/E2RV3VjtTbrwFbDDO5pTkDnwVa.jpg", desc: "Авіарейс 828 приземляється через 5 років після зльоту." },
+  { id: "3body", title: "Проблема трьох тіл", origTitle: "3 Body Problem", status: "watched", mediaType: "tv", imdb: 7.501, userRating: 8, tmdbId: 108545, poster: "https://image.tmdb.org/t/p/w500/mX6rLugmqwfNLk2TCCRRfgGn0B7.jpg", desc: "П’ять геніальних учених приходять до жахливого висновку: існування людства під загрозою." },
+  { id: "evil", title: "Зло", origTitle: "Evil", status: "watched", mediaType: "tv", imdb: 7.84, userRating: 9, tmdbId: 86848, poster: "https://image.tmdb.org/t/p/w500/cfH1494DxB1m2IbS8vbUHGNc57F.jpg", desc: "Судовий психолог, священник і айтішник розслідують нібито надприродні явища." },
+  { id: "institute", title: "Інститут", origTitle: "The Institute", status: "watched", mediaType: "tv", imdb: 7.489, userRating: 8, tmdbId: 253372, poster: "https://image.tmdb.org/t/p/w500/5NdsfSVAUGPeW365uY3xiCQPENo.jpg", desc: "12-річного генія Люка Елліса викрадають і утримують у таємничому закладі." },
+  { id: "tlou", title: "Останні з нас", origTitle: "The Last of Us", status: "watched", mediaType: "tv", imdb: 8.386, userRating: 10, tmdbId: 100088, poster: "https://image.tmdb.org/t/p/w500/60wEFrIA0mq68KKzwmep7mHEzu4.jpg", desc: "Джоел наймається вивезти 14-річну Еллі із карантинної зони." },
+  { id: "from", title: "Ззовні", origTitle: "From", status: "watched", mediaType: "tv", imdb: 8.484, userRating: 10, tmdbId: 124364, poster: "https://image.tmdb.org/t/p/w500/rvlPBfIm6CUQTGorQvf6wK8lPDH.jpg", desc: "Містичне містечко заманює у пастку всіх, хто туди потрапляє." },
+  { id: "bodies", title: "Тіла", origTitle: "Bodies", status: "watching", mediaType: "tv", imdb: 7.103, userRating: 6, tmdbId: 233629, poster: "https://image.tmdb.org/t/p/w500/kU9ZXSJ9TqaFtkxH2kLhqNBUAJr.jpg", desc: "Чотири детективи в різні епохи розслідують одне й те саме вбивство." },
+  { id: "1899", title: "1899", origTitle: "1899", status: "planned", mediaType: "tv", imdb: 7.439, userRating: null, tmdbId: 90669, poster: "https://image.tmdb.org/t/p/w500/qmpUDEgZawIlDU5HP3IJ9HjnpI3.jpg", desc: "Незбагненні події змінюють курс корабля з мігрантами у 1899 році." },
+  { id: "archive81", title: "Архів 81", origTitle: "Archive 81", status: "planned", mediaType: "tv", imdb: 7.2, userRating: null, tmdbId: 112314, poster: "https://image.tmdb.org/t/p/w500/9VVE80mO8wpYqaeI4UR0D3g3Cab.jpg", desc: "Архівіст відновлює пошкоджені відеозаписи та потрапляє у вир містичних подій." },
+  { id: "alice", title: "Аліса в Пограниччі", origTitle: "Alice in Borderland", status: "watching", mediaType: "tv", imdb: 8.08, userRating: 9, tmdbId: 110316, poster: "https://image.tmdb.org/t/p/w500/eg5OwumOdVMhHb5jbVwkaHgcDRz.jpg", desc: "Геймер і двоє його друзів потрапляють у паралельний світ смертельних ігор." },
+  { id: "ldr", title: "Любов, смерть і роботи", origTitle: "Love, Death & Robots", status: "planned", mediaType: "tv", imdb: 8.196, userRating: null, tmdbId: 86831, poster: "https://image.tmdb.org/t/p/w500/s0A8fEqZfGjz7aINf4JLMWzJ0dC.jpg", desc: "Анімована антологія чорного гумору, фантастики та горору." },
+  { id: "oa", title: "ОА", origTitle: "The OA", status: "planned", mediaType: "tv", imdb: 7.542, userRating: null, tmdbId: 69061, poster: "https://image.tmdb.org/t/p/w500/rueY4slMeKtTGitm0raFUJvgaa5.jpg", desc: "Сліпа дівчина Прейрі повертається через сім років зрячою і з неймовірною історією." },
+  { id: "travelers", title: "Мандрівники", origTitle: "Travelers", status: "planned", mediaType: "tv", imdb: 7.6, userRating: null, tmdbId: 67683, poster: "https://image.tmdb.org/t/p/w500/fRfPSv5xGZmnKGnzQfJ70SKCrUU.jpg", desc: "Останні люди майбутнього відправляють свідомість у 21-е століття." },
+  { id: "sense8", title: "Сенс8", origTitle: "Sense8", status: "planned", mediaType: "tv", imdb: 7.696, userRating: null, tmdbId: 61664, poster: "https://image.tmdb.org/t/p/w500/vjqHeIelsDVRwnrUEX3Vgtx69rE.jpg", desc: "Група людей з різних точок світу виявляються ментально пов'язаними." }
 ];
 
 let seriesList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_SERIES;
-let currentTab = 'watched';
 let recsCache = JSON.parse(localStorage.getItem(RECS_CACHE_KEY)) || { date: null, items: [] };
 
 function saveData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(seriesList));
   updateCounts();
 }
-
 function getTmdbKey() {
   return localStorage.getItem(TMDB_KEY_STORAGE) || '';
 }
+function toggleMenu(e) {
+  e.stopPropagation();
+  document.getElementById('mainMenu').classList.toggle('open');
+}
+function closeMenu() {
+  document.getElementById('mainMenu').classList.remove('open');
+}
+document.addEventListener('click', closeMenu);
 
 function updateCounts() {
-  document.getElementById('cnt-watched').textContent = seriesList.filter(s => s.status === 'watched').length;
-  document.getElementById('cnt-watching').textContent = seriesList.filter(s => s.status === 'watching').length;
-  document.getElementById('cnt-planned').textContent = seriesList.filter(s => s.status === 'planned').length;
-  document.getElementById('cnt-recs').textContent = recsCache.items ? recsCache.items.length : 0;
+  const watched = seriesList.filter(s => s.status === 'watched');
+  const watching = seriesList.filter(s => s.status === 'watching');
+  const planned = seriesList.filter(s => s.status === 'planned');
+  document.getElementById('opt-watched').textContent = `✅ Переглянуто (${watched.length})`;
+  document.getElementById('opt-watching').textContent = `▶️ Дивлюсь зараз (${watching.length})`;
+  document.getElementById('opt-planned').textContent = `⏳ В очікуванні (${planned.length})`;
+  document.getElementById('opt-all').textContent = `📋 Усі записи (${seriesList.length})`;
+  document.getElementById('opt-recs').textContent = `✨ Рекомендації (${(recsCache.items || []).length})`;
+
+  const rated = seriesList.filter(s => s.userRating != null);
+  const avg = rated.length ? (rated.reduce((a, b) => a + b.userRating, 0) / rated.length).toFixed(1) : '—';
+  document.getElementById('menuStats').innerHTML = `Усього: <b>${seriesList.length}</b> • Середня оцінка: <b>${avg}</b>`;
 }
 
-document.querySelectorAll('.tab').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    btn.classList.add('active');
-    currentTab = btn.dataset.tab;
-    document.getElementById('recsBanner').style.display = currentTab === 'recommendations' ? 'flex' : 'none';
-    if (currentTab === 'recommendations') checkDailyRecs();
-    render();
-  });
-});
+function onStatusFilterChange() {
+  const val = document.getElementById('statusFilter').value;
+  document.getElementById('recsBanner').style.display = val === 'recommendations' ? 'flex' : 'none';
+  if (val === 'recommendations') checkDailyRecs();
+  render();
+}
 
 function render() {
   const grid = document.getElementById('grid');
+  const statusFilter = document.getElementById('statusFilter').value;
+  const typeFilter = document.getElementById('typeFilter').value;
   const query = document.getElementById('searchInput').value.toLowerCase().trim();
   const sortBy = document.getElementById('sortSelect').value;
 
-  let items = currentTab === 'recommendations'
+  let items = statusFilter === 'recommendations'
     ? (recsCache.items || [])
-    : seriesList.filter(s => s.status === currentTab);
+    : (statusFilter === 'all' ? [...seriesList] : seriesList.filter(s => s.status === statusFilter));
 
+  if (typeFilter !== 'all') {
+    items = items.filter(s => (s.mediaType || 'tv') === typeFilter);
+  }
   if (query) {
     items = items.filter(s =>
       (s.title && s.title.toLowerCase().includes(query)) ||
+      (s.origTitle && s.origTitle.toLowerCase().includes(query)) ||
       (s.desc && s.desc.toLowerCase().includes(query))
     );
   }
-
-  if (currentTab !== 'recommendations') {
+  if (statusFilter !== 'recommendations') {
     items.sort((a, b) => {
       if (sortBy === 'userRating') return (b.userRating || 0) - (a.userRating || 0);
       if (sortBy === 'imdb') return (b.imdb || 0) - (a.imdb || 0);
@@ -311,31 +401,34 @@ function render() {
   }
 
   if (!items.length) {
-    grid.innerHTML = `<div class="empty" style="grid-column: 1/-1;">
-      ${currentTab === 'recommendations'
-        ? (getTmdbKey() ? 'Натисніть «Оновити зараз», щоб завантажити рекомендації з TMDB.' : 'Додайте ваш ключ <b>TMDB API</b> у налаштуваннях (кнопка 🔑 угорі), щоб отримувати живі рекомендації та постери.')
-        : 'У цьому списку поки що порожньо.'}
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">
+      ${statusFilter === 'recommendations'
+        ? (getTmdbKey() ? 'Натисніть «Оновити» для завантаження рекомендацій з TMDB.' : 'Додайте ключ TMDB API у ⚙️ Меню.')
+        : 'Нічого не знайдено.'}
     </div>`;
     return;
   }
 
   grid.innerHTML = items.map(s => {
+    const isMovie = (s.mediaType || 'tv') === 'movie';
+    const typeLabel = isMovie ? 'Фільм' : 'Серіал';
+    const seText = (!isMovie && s.seasons) ? `${s.seasons} сез.${s.episodes ? ' • ' + s.episodes + ' сер.' : ''}` : (s.year || '');
     const posterHtml = s.poster
       ? `<img src="${s.poster}" alt="${s.title}" loading="lazy" />`
-      : `<div class="poster-fallback"><div class="title-art">${s.title}</div><div class="card-meta">Без постера</div></div>`;
+      : `<div class="poster-fallback"><div class="title-art">${s.title}</div></div>`;
 
-    if (currentTab === 'recommendations') {
+    if (statusFilter === 'recommendations') {
       return `
         <div class="card">
-          <div class="poster-wrap">
+          <div class="poster-wrap" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, true)'>
             ${posterHtml}
-            ${s.imdb ? `<div class="rating-pill">★ ${Number(s.imdb).toFixed(1)}</div>` : ''}
-            ${s.matchCount ? `<div class="user-rating-pill">Збігів: ${s.matchCount}</div>` : ''}
+            ${s.imdb ? `<div class="badge-tl">★ ${Number(s.imdb).toFixed(1)}</div>` : ''}
+            ${s.matchCount ? `<div class="badge-tr">Збігів: ${s.matchCount}</div>` : ''}
+            <div class="badge-bl">${typeLabel}</div>
           </div>
           <div class="card-body">
-            <div class="card-title">${s.title}</div>
-            <div class="card-meta">${s.year || ''} ${s.reason ? '• ' + s.reason : ''}</div>
-            <div class="card-desc">${s.desc || 'Опис відсутній.'}</div>
+            <div class="card-title" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, true)'>${s.title}</div>
+            <div class="card-meta">${seText || s.reason || ''}</div>
             <div class="card-footer">
               <button class="primary" onclick='addFromRec(${JSON.stringify(s).replace(/'/g, "&apos;")})'>➕ В очікування</button>
             </div>
@@ -346,26 +439,21 @@ function render() {
 
     return `
       <div class="card">
-        <div class="poster-wrap">
+        <div class="poster-wrap" onclick="openDetailById('${s.id}')">
           ${posterHtml}
-          ${s.imdb ? `<div class="rating-pill">★ ${Number(s.imdb).toFixed(1)}</div>` : ''}
-          ${s.userRating ? `<div class="user-rating-pill">Мій: ${s.userRating}</div>` : ''}
+          ${s.imdb ? `<div class="badge-tl">★ ${Number(s.imdb).toFixed(1)}</div>` : ''}
+          ${s.userRating ? `<div class="badge-tr">${s.userRating}</div>` : ''}
+          <div class="badge-bl">${typeLabel}</div>
         </div>
         <div class="card-body">
-          <div class="card-title">${s.title}</div>
-          <div class="card-meta">${s.origTitle || ''}</div>
-          <div class="card-desc">${s.desc || 'Опис відсутній.'}</div>
+          <div class="card-title" onclick="openDetailById('${s.id}')">${s.title}</div>
+          <div class="card-meta">${seText || '&nbsp;'}</div>
           <div class="card-footer">
             <select onchange="changeStatus('${s.id}', this.value)">
               <option value="planned" ${s.status==='planned'?'selected':''}>⏳ В очікуванні</option>
-              <option value="watching" ${s.status==='watching'?'selected':''}>▶️ Дивлюсь зараз</option>
+              <option value="watching" ${s.status==='watching'?'selected':''}>▶️ Дивлюсь</option>
               <option value="watched" ${s.status==='watched'?'selected':''}>✅ Переглянуто</option>
             </select>
-            <div class="row">
-              <input type="number" min="1" max="10" step="0.5" placeholder="Мій рейтинг (1-10)"
-                value="${s.userRating ?? ''}" onchange="changeRating('${s.id}', this.value)" />
-              <button class="danger" title="Видалити" onclick="deleteSeries('${s.id}')">🗑</button>
-            </div>
           </div>
         </div>
       </div>
@@ -373,36 +461,60 @@ function render() {
   }).join('');
 }
 
+function openDetailById(id) {
+  const s = seriesList.find(x => x.id === id);
+  if (s) openDetailModal(s, false);
+}
+
+function openDetailModal(s, isRec) {
+  const isMovie = (s.mediaType || 'tv') === 'movie';
+  const info = isMovie ? 'Фільм' : `Серіал${s.seasons ? ' • ' + s.seasons + ' сез.' : ''}${s.episodes ? ' • ' + s.episodes + ' сер.' : ''}`;
+  const poster = s.poster ? `<img class="detail-poster" src="${s.poster}" />` : '';
+
+  document.getElementById('detailContent').innerHTML = `
+    <div class="detail-header">
+      ${poster}
+      <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px;">
+        <h2>${s.title}</h2>
+        <div class="card-meta">${s.origTitle || ''}</div>
+        <div class="card-meta"><b>${info}</b> ${s.imdb ? '• IMDb/TMDB: ★ ' + Number(s.imdb).toFixed(1) : ''}</div>
+        ${!isRec ? `
+          <div class="row" style="margin-top:4px;">
+            <input type="number" min="1" max="10" step="0.5" placeholder="Моя оцінка" value="${s.userRating ?? ''}"
+              onchange="changeRating('${s.id}', this.value)" style="width:110px" />
+            <button class="danger" onclick="deleteSeries('${s.id}'); closeModals();">🗑 Видалити</button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+    <p class="detail-desc">${s.desc || 'Опис відсутній.'}</p>
+    <div class="row" style="justify-content:flex-end;">
+      <button onclick="closeModals()">Закрити</button>
+    </div>
+  `;
+  document.getElementById('detailModal').classList.add('open');
+}
+
 function changeStatus(id, status) {
   const s = seriesList.find(x => x.id === id);
-  if (s) {
-    s.status = status;
-    saveData();
-    render();
-  }
+  if (s) { s.status = status; saveData(); render(); }
 }
-
 function changeRating(id, val) {
   const s = seriesList.find(x => x.id === id);
-  if (s) {
-    s.userRating = val === '' ? null : Math.min(10, Math.max(1, parseFloat(val)));
-    saveData();
-    render();
-  }
+  if (s) { s.userRating = val === '' ? null : Math.min(10, Math.max(1, parseFloat(val))); saveData(); render(); }
 }
-
 function deleteSeries(id) {
-  if (!confirm('Видалити цей серіал зі списку?')) return;
+  if (!confirm('Видалити запис зі списку?')) return;
   seriesList = seriesList.filter(x => x.id !== id);
   saveData();
   render();
 }
-
 function addFromRec(rec) {
-  if (seriesList.some(x => x.title.toLowerCase() === rec.title.toLowerCase())) return;
+  if (seriesList.some(x => x.tmdbId === rec.tmdbId && rec.tmdbId)) return;
   seriesList.unshift({
     id: 'tmdb_' + rec.tmdbId,
     tmdbId: rec.tmdbId,
+    mediaType: rec.mediaType || 'tv',
     title: rec.title,
     origTitle: rec.origTitle || '',
     status: 'planned',
@@ -417,7 +529,10 @@ function addFromRec(rec) {
   render();
 }
 
-function openAddModal() { document.getElementById('addModal').classList.add('open'); }
+function openAddModal() {
+  document.getElementById('tmdbSearchResults').innerHTML = '';
+  document.getElementById('addModal').classList.add('open');
+}
 function openSettingsModal() {
   document.getElementById('tmdbKeyInput').value = getTmdbKey();
   document.getElementById('tmdbSyncMsg').textContent = '';
@@ -427,31 +542,10 @@ function closeModals() {
   document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
 }
 
-function addSeries() {
-  const title = document.getElementById('newTitle').value.trim();
-  if (!title) return alert('Введіть назву серіалу');
-  const status = document.getElementById('newStatus').value;
-  const ratingVal = document.getElementById('newUserRating').value;
-  const desc = document.getElementById('newDesc').value.trim();
-
-  seriesList.unshift({
-    id: 'custom_' + Date.now(),
-    title,
-    origTitle: '',
-    status,
-    imdb: null,
-    userRating: ratingVal ? parseFloat(ratingVal) : null,
-    desc
-  });
-  saveData();
-  closeModals();
-  render();
-}
-
 function saveTmdbKey() {
   const key = document.getElementById('tmdbKeyInput').value.trim();
   localStorage.setItem(TMDB_KEY_STORAGE, key);
-  document.getElementById('tmdbSyncMsg').textContent = key ? 'Ключ збережено! Тепер можна оновити постери та рекомендації.' : 'Ключ видалено.';
+  document.getElementById('tmdbSyncMsg').textContent = key ? 'Ключ збережено!' : 'Ключ видалено.';
 }
 
 async function tmdbFetch(path, params = {}) {
@@ -466,110 +560,169 @@ async function tmdbFetch(path, params = {}) {
   return res.json();
 }
 
-async function syncAllPostersFromTMDB() {
-  const msg = document.getElementById('tmdbSyncMsg');
+// Живий пошук у TMDB (фільми + серіали)
+async function searchTMDB() {
+  const q = document.getElementById('tmdbSearchInput').value.trim();
+  const statusEl = document.getElementById('tmdbSearchStatus');
+  const box = document.getElementById('tmdbSearchResults');
+  if (!q) return;
   if (!getTmdbKey()) {
-    msg.textContent = 'Спочатку вставте та збережіть ключ TMDB API.';
+    statusEl.textContent = 'Спочатку додайте TMDB API Key у ⚙️ Меню.';
     return;
   }
-  msg.textContent = 'Оновлюю постери та описи...';
+  statusEl.textContent = 'Шукаю...';
+  box.innerHTML = '';
+  try {
+    const data = await tmdbFetch('/search/multi', { query: q });
+    const hits = (data.results || []).filter(r => r.media_type === 'tv' || r.media_type === 'movie').slice(0, 12);
+    if (!hits.length) {
+      statusEl.textContent = 'Нічого не знайдено.';
+      return;
+    }
+    statusEl.textContent = `Знайдено: ${hits.length}`;
+    box.innerHTML = hits.map(r => {
+      const title = r.title || r.name;
+      const year = (r.release_date || r.first_air_date || '').slice(0, 4);
+      const isTv = r.media_type === 'tv';
+      const poster = r.poster_path ? 'https://image.tmdb.org/t/p/w200' + r.poster_path : '';
+      return `
+        <div class="sr-item">
+          <img src="${poster}" alt="" />
+          <div class="sr-info">
+            <div class="sr-title">${title}</div>
+            <div class="sr-meta">${isTv ? 'Серіал' : 'Фільм'} ${year ? '• ' + year : ''} • ★ ${(r.vote_average || 0).toFixed(1)}</div>
+          </div>
+          <button class="primary" onclick='addFromSearch(${r.id}, "${r.media_type}")'>➕</button>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    statusEl.textContent = e.message;
+  }
+}
+
+async function addFromSearch(tmdbId, mediaType) {
+  const status = document.getElementById('quickAddStatus').value;
+  try {
+    const d = await tmdbFetch(`/${mediaType}/${tmdbId}`);
+    seriesList.unshift({
+      id: `${mediaType}_${tmdbId}`,
+      tmdbId,
+      mediaType,
+      title: d.title || d.name,
+      origTitle: d.original_title || d.original_name || '',
+      status,
+      imdb: d.vote_average || null,
+      userRating: null,
+      seasons: d.number_of_seasons || null,
+      episodes: d.number_of_episodes || null,
+      poster: d.poster_path ? 'https://image.tmdb.org/t/p/w500' + d.poster_path : null,
+      desc: d.overview || ''
+    });
+    saveData();
+    render();
+    closeModals();
+  } catch (e) {
+    alert('Не вдалося додати: ' + e.message);
+  }
+}
+
+function addManualSeries() {
+  const title = document.getElementById('newTitle').value.trim();
+  if (!title) return;
+  const mediaType = document.getElementById('newType').value;
+  const status = document.getElementById('quickAddStatus').value;
+  const ratingVal = document.getElementById('newUserRating').value;
+  const desc = document.getElementById('newDesc').value.trim();
+  seriesList.unshift({
+    id: 'custom_' + Date.now(),
+    title, origTitle: '', status, mediaType,
+    imdb: null, userRating: ratingVal ? parseFloat(ratingVal) : null, desc
+  });
+  saveData();
+  closeModals();
+  render();
+}
+
+async function syncAllMetadataFromTMDB() {
+  if (!getTmdbKey()) { openSettingsModal(); return; }
+  const msg = document.getElementById('tmdbSyncMsg');
+  if (msg) msg.textContent = 'Оновлюю постери, сезони та серії...';
   let updated = 0;
   for (const s of seriesList) {
     try {
-      const q = s.origTitle || s.title;
-      const data = await tmdbFetch('/search/tv', { query: q });
-      const hit = data.results && data.results[0];
-      if (hit) {
-        s.tmdbId = hit.id;
-        if (hit.poster_path) s.poster = 'https://image.tmdb.org/t/p/w500' + hit.poster_path;
-        if (hit.overview) s.desc = hit.overview;
-        if (hit.vote_average) s.imdb = hit.vote_average;
+      const mType = s.mediaType || 'tv';
+      if (s.tmdbId) {
+        const d = await tmdbFetch(`/${mType}/${s.tmdbId}`);
+        s.mediaType = mType;
+        if (d.poster_path) s.poster = 'https://image.tmdb.org/t/p/w500' + d.poster_path;
+        if (d.overview) s.desc = d.overview;
+        if (d.vote_average) s.imdb = d.vote_average;
+        if (mType === 'tv') {
+          s.seasons = d.number_of_seasons || null;
+          s.episodes = d.number_of_episodes || null;
+        }
         updated++;
       }
     } catch (e) { console.warn(s.title, e); }
   }
   saveData();
   render();
-  msg.textContent = `Готово! Оновлено серіалів: ${updated} із ${seriesList.length}.`;
+  if (msg) msg.textContent = `Готово! Оновлено: ${updated} записів.`;
+  else alert(`Оновлено метадані для ${updated} записів!`);
 }
 
-function getTodayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
+function getTodayStr() { return new Date().toISOString().slice(0, 10); }
 
 function checkDailyRecs() {
-  const statusText = document.getElementById('recsStatusText');
-  if (!getTmdbKey()) {
-    statusText.textContent = 'Додайте ключ TMDB API (кнопка 🔑), щоб увімкнути щоденні рекомендації.';
-    return;
-  }
+  const txt = document.getElementById('recsStatusText');
+  if (!getTmdbKey()) { txt.textContent = 'Додайте TMDB API Key у ⚙️ Меню.'; return; }
   if (recsCache.date === getTodayStr() && recsCache.items.length > 0) {
-    statusText.textContent = `Останнє оновлення: сьогодні (${recsCache.date}). На основі ваших серіалів з оцінкою ≥ 8.`;
+    txt.textContent = `Останнє оновлення: ${recsCache.date}.`;
   } else {
     refreshRecommendations(false);
   }
 }
 
-async function refreshRecommendations(force) {
-  const statusText = document.getElementById('recsStatusText');
-  if (!getTmdbKey()) {
-    openSettingsModal();
-    return;
-  }
-  statusText.textContent = 'Аналізую ваші оцінки та шукаю нові серіали в TMDB...';
-
+async function refreshRecommendations() {
+  const txt = document.getElementById('recsStatusText');
+  if (!getTmdbKey()) { openSettingsModal(); return; }
+  txt.textContent = 'Аналізую ваші оцінки...';
   try {
     const favorites = seriesList.filter(s => s.status === 'watched' && (s.userRating || 0) >= 8).slice(0, 6);
-    const existingTitles = new Set(seriesList.map(s => (s.title || '').toLowerCase()));
     const existingIds = new Set(seriesList.map(s => s.tmdbId).filter(Boolean));
-
     const map = new Map();
 
     for (const fav of favorites) {
-      let tid = fav.tmdbId;
-      if (!tid) {
-        const search = await tmdbFetch('/search/tv', { query: fav.origTitle || fav.title });
-        if (search.results && search.results[0]) {
-          tid = search.results[0].id;
-          fav.tmdbId = tid;
-        }
-      }
-      if (!tid) continue;
-
-      const recData = await tmdbFetch(`/tv/${tid}/recommendations`);
+      if (!fav.tmdbId) continue;
+      const recData = await tmdbFetch(`/tv/${fav.tmdbId}/recommendations`);
       (recData.results || []).forEach(r => {
-        if (existingIds.has(r.id) || existingTitles.has((r.name || '').toLowerCase())) return;
+        if (existingIds.has(r.id)) return;
         if (!map.has(r.id)) {
           map.set(r.id, {
-            tmdbId: r.id,
-            title: r.name,
-            origTitle: r.original_name,
-            year: (r.first_air_date || '').slice(0, 4),
-            imdb: r.vote_average,
+            tmdbId: r.id, mediaType: 'tv', title: r.name, origTitle: r.original_name,
+            year: (r.first_air_date || '').slice(0, 4), imdb: r.vote_average,
             poster: r.poster_path ? 'https://image.tmdb.org/t/p/w500' + r.poster_path : null,
-            desc: r.overview,
-            matchCount: 1,
-            reason: `схоже на «${fav.title}»`
+            desc: r.overview, matchCount: 1, reason: `схоже на «${fav.title}»`
           });
         } else {
           const item = map.get(r.id);
           item.matchCount++;
-          item.reason = `схоже на ${item.matchCount} ваші фаворити`;
+          item.reason = `збігів: ${item.matchCount}`;
         }
       });
     }
 
-    const sorted = Array.from(map.values())
-      .sort((a, b) => b.matchCount - a.matchCount || (b.imdb || 0) - (a.imdb || 0))
-      .slice(0, 24);
-
-    recsCache = { date: getTodayStr(), items: sorted };
+    recsCache = {
+      date: getTodayStr(),
+      items: Array.from(map.values()).sort((a, b) => b.matchCount - a.matchCount || (b.imdb || 0) - (a.imdb || 0)).slice(0, 24)
+    };
     localStorage.setItem(RECS_CACHE_KEY, JSON.stringify(recsCache));
     saveData();
-    statusText.textContent = `Оновлено: ${recsCache.date}. Знайдено ${sorted.length} рекомендацій на основі ваших фаворитів.`;
+    txt.textContent = `Оновлено: ${recsCache.date}. Знайдено: ${recsCache.items.length}.`;
     render();
-  } catch (err) {
-    statusText.textContent = 'Помилка завантаження рекомендацій: ' + err.message;
+  } catch (e) {
+    txt.textContent = 'Помилка: ' + e.message;
   }
 }
 
@@ -594,9 +747,7 @@ function importJSON(event) {
         render();
         alert('Імпорт успішно завершено!');
       }
-    } catch {
-      alert('Невірний формат JSON-файлу.');
-    }
+    } catch { alert('Невірний формат JSON-файлу.'); }
   };
   reader.readAsText(file);
 }
