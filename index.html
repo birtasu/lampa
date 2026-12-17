@@ -15,6 +15,7 @@
       --accent: #6366f1;
       --accent-hover: #4f46e5;
       --success: #10b981;
+      --warning: #f59e0b;
       --danger: #ef4444;
     }
 
@@ -38,16 +39,19 @@
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
       padding: 7px 11px; border-radius: 9px; font-size: 0.84rem; font-weight: 600;
       cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; gap: 5px;
+      text-decoration: none;
     }
-    button:hover { background: var(--surface-hover); border-color: #3b4761; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.primary:hover { background: var(--accent-hover); }
+    button:hover, .btn:hover { background: var(--surface-hover); border-color: #3b4761; }
+    button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover, .btn.primary:hover { background: var(--accent-hover); }
     button.danger { color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+    .btn.youtube { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .btn.youtube:hover { background: #b91c1c; }
 
     .dropdown-menu {
       position: absolute; right: 0; top: calc(100% + 6px);
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      min-width: 225px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      min-width: 235px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,0.55);
       display: none; flex-direction: column; gap: 2px; z-index: 60;
     }
     .dropdown-menu.open { display: flex; }
@@ -78,7 +82,6 @@
       font-size: 0.82rem;
     }
 
-    /* Компактна сітка з меншими постерами */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
@@ -106,8 +109,8 @@
     }
     .poster-fallback .title-art { font-size: 0.9rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
 
-    .badge-tl, .badge-tr, .badge-bl {
-      position: absolute; font-size: 0.7rem; font-weight: 700; padding: 3px 6px;
+    .badge-tl, .badge-tr, .badge-bl, .badge-br {
+      position: absolute; font-size: 0.68rem; font-weight: 700; padding: 2px 6px;
       border-radius: 6px; backdrop-filter: blur(6px);
     }
     .badge-tl {
@@ -121,6 +124,15 @@
       bottom: 6px; left: 6px; background: rgba(11,14,20,0.85); color: #e2e8f0;
       border: 1px solid rgba(255,255,255,0.12);
     }
+    .badge-br { bottom: 6px; right: 6px; color: #fff; border: 1px solid rgba(255,255,255,0.15); }
+    .st-ended { background: rgba(16, 185, 129, 0.88); }
+    .st-ongoing { background: rgba(245, 158, 11, 0.88); color: #111827; }
+    .st-canceled { background: rgba(239, 68, 68, 0.88); }
+
+    .status-chip {
+      display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 999px; width: fit-content;
+    }
 
     .card-body { padding: 9px; display: flex; flex-direction: column; flex: 1; gap: 4px; }
     .card-title {
@@ -130,7 +142,7 @@
     .card-meta { font-size: 0.72rem; color: var(--muted); }
     .card-footer { margin-top: auto; padding-top: 6px; display: flex; flex-direction: column; gap: 4px; }
     .card-footer select { padding: 5px 6px; font-size: 0.76rem; }
-    .row { display: flex; gap: 5px; align-items: center; }
+    .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px);
@@ -148,17 +160,22 @@
     .empty { text-align: center; padding: 40px 16px; color: var(--muted); font-size: 0.9rem; }
 
     .search-results {
-      display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto;
       margin-top: 4px;
     }
     .sr-item {
       display: flex; gap: 10px; align-items: center; background: #0f131b;
       border: 1px solid var(--border); border-radius: 10px; padding: 7px;
+      transition: border-color 0.15s ease;
+    }
+    .sr-item:hover { border-color: #3f4d6b; }
+    .sr-clickable {
+      display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; cursor: pointer;
     }
     .sr-item img { width: 44px; height: 66px; object-fit: cover; border-radius: 6px; background: #1e2533; flex-shrink: 0; }
     .sr-info { flex: 1; min-width: 0; }
     .sr-title { font-size: 0.86rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sr-meta { font-size: 0.74rem; color: var(--muted); }
+    .sr-meta { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
 
     .detail-header { display: flex; gap: 14px; }
     .detail-poster { width: 105px; height: 158px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: #10141d; }
@@ -177,7 +194,7 @@
         <div class="stats-mini" id="menuStats">Завантаження...</div>
         <div class="dropdown-divider"></div>
         <button onclick="openSettingsModal(); closeMenu();">🔑 Налаштування TMDB API</button>
-        <button onclick="syncAllMetadataFromTMDB(); closeMenu();">🔄 Оновити постери / сезони</button>
+        <button onclick="syncAllMetadataFromTMDB(); closeMenu();">🔄 Оновити базу (сезони/статуси)</button>
         <div class="dropdown-divider"></div>
         <button onclick="exportJSON(); closeMenu();">💾 Експорт JSON</button>
         <button onclick="document.getElementById('importFile').click(); closeMenu();">📂 Імпорт JSON</button>
@@ -224,7 +241,7 @@
 <div class="modal-backdrop" id="addModal">
   <div class="modal">
     <h2>Пошук у TMDB та додавання</h2>
-    <div class="row">
+    <div class="row" style="flex-wrap:nowrap;">
       <input type="text" id="tmdbSearchInput" style="flex:1" placeholder="Наприклад: Король, Сіло, Дюна..." onkeydown="if(event.key==='Enter') searchTMDB()" />
       <button class="primary" onclick="searchTMDB()">🔍 Шукати</button>
     </div>
@@ -235,7 +252,7 @@
         <option value="watched">Додати в: ✅ Переглянуто</option>
       </select>
     </div>
-    <div id="tmdbSearchStatus" class="hint">Введіть назву для живого пошуку фільмів і серіалів.</div>
+    <div id="tmdbSearchStatus" class="hint">Введіть назву для живого пошуку. Натисніть на знайдений запис, щоб подивитись опис і трейлер.</div>
     <div id="tmdbSearchResults" class="search-results"></div>
 
     <div class="dropdown-divider"></div>
@@ -271,13 +288,13 @@
   <div class="modal">
     <h2>Налаштування TMDB API</h2>
     <p class="hint">
-      Вставте ваш безкоштовний <strong>TMDB API Key (v3)</strong>. Він зберігається локально у вашому браузері та потрібен для пошуку, постерів, кількості сезонів/серій і щоденних рекомендацій.
+      Вставте ваш безкоштовний <strong>TMDB API Key (v3)</strong>. Він зберігається локально у вашому браузері та потрібен для пошуку, постерів, кількості сезонів/серій, статусу виходу та трейлерів.
     </p>
     <div>
       <label>TMDB API Key (v3)</label>
       <input type="text" id="tmdbKeyInput" style="width:100%" placeholder="Наприклад: a1b2c3d4e5f6..." />
     </div>
-    <div class="row" style="flex-wrap:wrap;">
+    <div class="row">
       <button onclick="saveTmdbKey()" class="primary">💾 Зберегти ключ</button>
       <button onclick="syncAllMetadataFromTMDB()">🔄 Оновити всю базу</button>
     </div>
@@ -291,9 +308,8 @@
 <script>
 const STORAGE_KEY = 'kinotracker_data_v3';
 const TMDB_KEY_STORAGE = 'kinotracker_tmdb_key';
-const RECS_CACHE_KEY = 'kinotracker_recs_cache_v3';
+const RECS_CACHE_KEY = 'kinotracker_recs_cache_v4';
 
-// Вбудована ваша актуальна база із резервної копії
 const DEFAULT_SERIES = [
   { id: "custom_1797529196325", title: "Король Талси", origTitle: "Tulsa King", status: "watched", mediaType: "tv", imdb: 8.317, userRating: 7.5, tmdbId: 153312, poster: "https://image.tmdb.org/t/p/w500/11Zu9w5heCOhzNIjQVjAnpiVa9W.jpg", desc: "Історія італійського мафіозі Двайта «Генерала» Манфреді, якого після тривалого ув’язнення відправляють у Талсу, штат Оклахома." },
   { id: "tmdb_60948", tmdbId: 60948, title: "12 мавп", origTitle: "12 Monkeys", status: "watched", mediaType: "tv", imdb: 7.431, userRating: 9, poster: "https://image.tmdb.org/t/p/w500/4wP5LNYAbbT3ugXHfAym4m5Wnpg.jpg", desc: "Мандрівник у часі Джеймс Коул переміщається з 2043 року, щоб зупинити смертельний вірус." },
@@ -332,6 +348,7 @@ const DEFAULT_SERIES = [
 
 let seriesList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_SERIES;
 let recsCache = JSON.parse(localStorage.getItem(RECS_CACHE_KEY)) || { date: null, items: [] };
+let lastSearchEnriched = [];
 
 function saveData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(seriesList));
@@ -348,6 +365,16 @@ function closeMenu() {
   document.getElementById('mainMenu').classList.remove('open');
 }
 document.addEventListener('click', closeMenu);
+
+function getShowStatusMeta(status) {
+  if (!status) return null;
+  if (status === 'Ended') return { label: 'Завершений', short: 'Фінал', cls: 'st-ended' };
+  if (status === 'Canceled') return { label: 'Скасований', short: 'Скас.', cls: 'st-canceled' };
+  if (status === 'Returning Series' || status === 'In Production' || status === 'Planned') {
+    return { label: 'Триває', short: 'Триває', cls: 'st-ongoing' };
+  }
+  return null;
+}
 
 function updateCounts() {
   const watched = seriesList.filter(s => s.status === 'watched');
@@ -412,6 +439,7 @@ function render() {
   grid.innerHTML = items.map(s => {
     const isMovie = (s.mediaType || 'tv') === 'movie';
     const typeLabel = isMovie ? 'Фільм' : 'Серіал';
+    const stMeta = !isMovie ? getShowStatusMeta(s.showStatus) : null;
     const seText = (!isMovie && s.seasons) ? `${s.seasons} сез.${s.episodes ? ' • ' + s.episodes + ' сер.' : ''}` : (s.year || '');
     const posterHtml = s.poster
       ? `<img src="${s.poster}" alt="${s.title}" loading="lazy" />`
@@ -420,14 +448,15 @@ function render() {
     if (statusFilter === 'recommendations') {
       return `
         <div class="card">
-          <div class="poster-wrap" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, true)'>
+          <div class="poster-wrap" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "rec")'>
             ${posterHtml}
             ${s.imdb ? `<div class="badge-tl">★ ${Number(s.imdb).toFixed(1)}</div>` : ''}
             ${s.matchCount ? `<div class="badge-tr">Збігів: ${s.matchCount}</div>` : ''}
             <div class="badge-bl">${typeLabel}</div>
+            ${stMeta ? `<div class="badge-br ${stMeta.cls}">${stMeta.short}</div>` : ''}
           </div>
           <div class="card-body">
-            <div class="card-title" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, true)'>${s.title}</div>
+            <div class="card-title" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "rec")'>${s.title}</div>
             <div class="card-meta">${seText || s.reason || ''}</div>
             <div class="card-footer">
               <button class="primary" onclick='addFromRec(${JSON.stringify(s).replace(/'/g, "&apos;")})'>➕ В очікування</button>
@@ -444,6 +473,7 @@ function render() {
           ${s.imdb ? `<div class="badge-tl">★ ${Number(s.imdb).toFixed(1)}</div>` : ''}
           ${s.userRating ? `<div class="badge-tr">${s.userRating}</div>` : ''}
           <div class="badge-bl">${typeLabel}</div>
+          ${stMeta ? `<div class="badge-br ${stMeta.cls}">${stMeta.short}</div>` : ''}
         </div>
         <div class="card-body">
           <div class="card-title" onclick="openDetailById('${s.id}')">${s.title}</div>
@@ -463,13 +493,50 @@ function render() {
 
 function openDetailById(id) {
   const s = seriesList.find(x => x.id === id);
-  if (s) openDetailModal(s, false);
+  if (s) openDetailModal(s, "library");
 }
 
-function openDetailModal(s, isRec) {
+function openSearchDetail(idx) {
+  const r = lastSearchEnriched[idx];
+  if (!r) return;
+  const item = {
+    tmdbId: r.id,
+    mediaType: r.media_type,
+    title: r.title || r.name,
+    origTitle: r.original_title || r.original_name || '',
+    imdb: r.vote_average || null,
+    seasons: r.seasons || null,
+    episodes: r.episodes || null,
+    showStatus: r.media_type === 'tv' ? (r.showStatus || null) : null,
+    poster: r.poster_path ? 'https://image.tmdb.org/t/p/w500' + r.poster_path : null,
+    desc: r.overview || ''
+  };
+  openDetailModal(item, "search");
+}
+
+async function openDetailModal(s, mode) {
+  // mode: "library" | "rec" | "search"
   const isMovie = (s.mediaType || 'tv') === 'movie';
+  const stMeta = !isMovie ? getShowStatusMeta(s.showStatus) : null;
   const info = isMovie ? 'Фільм' : `Серіал${s.seasons ? ' • ' + s.seasons + ' сез.' : ''}${s.episodes ? ' • ' + s.episodes + ' сер.' : ''}`;
   const poster = s.poster ? `<img class="detail-poster" src="${s.poster}" />` : '';
+
+  let actionHtml = '';
+  if (mode === 'library') {
+    actionHtml = `
+      <div class="row" style="margin-top:4px;">
+        <input type="number" min="1" max="10" step="0.5" placeholder="Моя оцінка" value="${s.userRating ?? ''}"
+          onchange="changeRating('${s.id}', this.value)" style="width:110px" />
+        <button class="danger" onclick="deleteSeries('${s.id}'); closeModals();">🗑 Видалити</button>
+      </div>
+    `;
+  } else if (mode === 'search') {
+    actionHtml = `
+      <div class="row" style="margin-top:4px;">
+        <button class="primary" onclick='addFromSearch(${s.tmdbId}, "${s.mediaType || 'tv'}")'>➕ Додати до списку</button>
+      </div>
+    `;
+  }
 
   document.getElementById('detailContent').innerHTML = `
     <div class="detail-header">
@@ -477,22 +544,36 @@ function openDetailModal(s, isRec) {
       <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px;">
         <h2>${s.title}</h2>
         <div class="card-meta">${s.origTitle || ''}</div>
-        <div class="card-meta"><b>${info}</b> ${s.imdb ? '• IMDb/TMDB: ★ ' + Number(s.imdb).toFixed(1) : ''}</div>
-        ${!isRec ? `
-          <div class="row" style="margin-top:4px;">
-            <input type="number" min="1" max="10" step="0.5" placeholder="Моя оцінка" value="${s.userRating ?? ''}"
-              onchange="changeRating('${s.id}', this.value)" style="width:110px" />
-            <button class="danger" onclick="deleteSeries('${s.id}'); closeModals();">🗑 Видалити</button>
-          </div>
-        ` : ''}
+        <div class="card-meta"><b>${info}</b> ${s.imdb ? '• ★ ' + Number(s.imdb).toFixed(1) : ''}</div>
+        ${stMeta ? `<span class="status-chip ${stMeta.cls}">${stMeta.label}</span>` : ''}
+        <div id="trailerArea"></div>
+        ${actionHtml}
       </div>
     </div>
     <p class="detail-desc">${s.desc || 'Опис відсутній.'}</p>
     <div class="row" style="justify-content:flex-end;">
-      <button onclick="closeModals()">Закрити</button>
+      <button onclick="document.getElementById('detailModal').classList.remove('open')">Закрити</button>
     </div>
   `;
   document.getElementById('detailModal').classList.add('open');
+
+  // Завантажуємо трейлер з YouTube через TMDB API
+  if (s.tmdbId && getTmdbKey()) {
+    try {
+      const mType = s.mediaType || 'tv';
+      const [ukVids, enVids] = await Promise.all([
+        tmdbFetch(`/${mType}/${s.tmdbId}/videos`, { language: 'uk-UA' }).catch(() => ({ results: [] })),
+        tmdbFetch(`/${mType}/${s.tmdbId}/videos`, { language: 'en-US' }).catch(() => ({ results: [] }))
+      ]);
+      const pick = (arr) => (arr || []).find(v => v.site === 'YouTube' && v.type === 'Trailer')
+        || (arr || []).find(v => v.site === 'YouTube');
+      const vid = pick(ukVids.results) || pick(enVids.results);
+      const area = document.getElementById('trailerArea');
+      if (vid && area) {
+        area.innerHTML = `<a class="btn youtube" href="https://www.youtube.com/watch?v=${vid.key}" target="_blank" rel="noopener">▶️ Трейлер</a>`;
+      }
+    } catch (e) { console.warn('Trailer fetch failed:', e); }
+  }
 }
 
 function changeStatus(id, status) {
@@ -520,6 +601,9 @@ function addFromRec(rec) {
     status: 'planned',
     imdb: rec.imdb,
     userRating: null,
+    seasons: rec.seasons || null,
+    episodes: rec.episodes || null,
+    showStatus: rec.showStatus || null,
     poster: rec.poster,
     desc: rec.desc
   });
@@ -560,7 +644,7 @@ async function tmdbFetch(path, params = {}) {
   return res.json();
 }
 
-// Живий пошук у TMDB (фільми + серіали)
+// Живий пошук у TMDB із паралельним підтягуванням сезонів, серій і статусу
 async function searchTMDB() {
   const q = document.getElementById('tmdbSearchInput').value.trim();
   const statusEl = document.getElementById('tmdbSearchStatus');
@@ -570,27 +654,43 @@ async function searchTMDB() {
     statusEl.textContent = 'Спочатку додайте TMDB API Key у ⚙️ Меню.';
     return;
   }
-  statusEl.textContent = 'Шукаю...';
+  statusEl.textContent = 'Шукаю та підтягую сезони/серії...';
   box.innerHTML = '';
   try {
     const data = await tmdbFetch('/search/multi', { query: q });
-    const hits = (data.results || []).filter(r => r.media_type === 'tv' || r.media_type === 'movie').slice(0, 12);
+    const hits = (data.results || []).filter(r => r.media_type === 'tv' || r.media_type === 'movie').slice(0, 10);
     if (!hits.length) {
       statusEl.textContent = 'Нічого не знайдено.';
       return;
     }
-    statusEl.textContent = `Знайдено: ${hits.length}`;
-    box.innerHTML = hits.map(r => {
+
+    lastSearchEnriched = await Promise.all(hits.map(async r => {
+      if (r.media_type === 'tv') {
+        try {
+          const d = await tmdbFetch(`/tv/${r.id}`);
+          return { ...r, seasons: d.number_of_seasons, episodes: d.number_of_episodes, showStatus: d.status };
+        } catch { return r; }
+      }
+      return r;
+    }));
+
+    statusEl.textContent = `Знайдено: ${lastSearchEnriched.length} (натисніть на рядок для опису й трейлера)`;
+    box.innerHTML = lastSearchEnriched.map((r, idx) => {
       const title = r.title || r.name;
       const year = (r.release_date || r.first_air_date || '').slice(0, 4);
       const isTv = r.media_type === 'tv';
       const poster = r.poster_path ? 'https://image.tmdb.org/t/p/w200' + r.poster_path : '';
+      const se = isTv && r.seasons ? ` • ${r.seasons} сез. / ${r.episodes || '?'} сер.` : '';
+      const stMeta = isTv ? getShowStatusMeta(r.showStatus) : null;
+      const stText = stMeta ? ` • ${stMeta.label}` : '';
       return `
         <div class="sr-item">
-          <img src="${poster}" alt="" />
-          <div class="sr-info">
-            <div class="sr-title">${title}</div>
-            <div class="sr-meta">${isTv ? 'Серіал' : 'Фільм'} ${year ? '• ' + year : ''} • ★ ${(r.vote_average || 0).toFixed(1)}</div>
+          <div class="sr-clickable" onclick="openSearchDetail(${idx})">
+            <img src="${poster}" alt="" />
+            <div class="sr-info">
+              <div class="sr-title">${title}</div>
+              <div class="sr-meta">${isTv ? 'Серіал' : 'Фільм'}${year ? ' • ' + year : ''} • ★ ${(r.vote_average || 0).toFixed(1)}${se}${stText}</div>
+            </div>
           </div>
           <button class="primary" onclick='addFromSearch(${r.id}, "${r.media_type}")'>➕</button>
         </div>
@@ -616,6 +716,7 @@ async function addFromSearch(tmdbId, mediaType) {
       userRating: null,
       seasons: d.number_of_seasons || null,
       episodes: d.number_of_episodes || null,
+      showStatus: mediaType === 'tv' ? (d.status || null) : null,
       poster: d.poster_path ? 'https://image.tmdb.org/t/p/w500' + d.poster_path : null,
       desc: d.overview || ''
     });
@@ -647,7 +748,7 @@ function addManualSeries() {
 async function syncAllMetadataFromTMDB() {
   if (!getTmdbKey()) { openSettingsModal(); return; }
   const msg = document.getElementById('tmdbSyncMsg');
-  if (msg) msg.textContent = 'Оновлюю постери, сезони та серії...';
+  if (msg) msg.textContent = 'Оновлюю постери, сезони, серії та статуси...';
   let updated = 0;
   for (const s of seriesList) {
     try {
@@ -661,6 +762,7 @@ async function syncAllMetadataFromTMDB() {
         if (mType === 'tv') {
           s.seasons = d.number_of_seasons || null;
           s.episodes = d.number_of_episodes || null;
+          s.showStatus = d.status || null;
         }
         updated++;
       }
@@ -687,7 +789,7 @@ function checkDailyRecs() {
 async function refreshRecommendations() {
   const txt = document.getElementById('recsStatusText');
   if (!getTmdbKey()) { openSettingsModal(); return; }
-  txt.textContent = 'Аналізую ваші оцінки...';
+  txt.textContent = 'Аналізую ваші оцінки та завантажую сезони/статуси...';
   try {
     const favorites = seriesList.filter(s => s.status === 'watched' && (s.userRating || 0) >= 8).slice(0, 6);
     const existingIds = new Set(seriesList.map(s => s.tmdbId).filter(Boolean));
@@ -713,13 +815,26 @@ async function refreshRecommendations() {
       });
     }
 
-    recsCache = {
-      date: getTodayStr(),
-      items: Array.from(map.values()).sort((a, b) => b.matchCount - a.matchCount || (b.imdb || 0) - (a.imdb || 0)).slice(0, 24)
-    };
+    const topRecs = Array.from(map.values())
+      .sort((a, b) => b.matchCount - a.matchCount || (b.imdb || 0) - (a.imdb || 0))
+      .slice(0, 24);
+
+    const enrichedRecs = await Promise.all(topRecs.map(async item => {
+      try {
+        const d = await tmdbFetch(`/tv/${item.tmdbId}`);
+        return {
+          ...item,
+          seasons: d.number_of_seasons || null,
+          episodes: d.number_of_episodes || null,
+          showStatus: d.status || null
+        };
+      } catch { return item; }
+    }));
+
+    recsCache = { date: getTodayStr(), items: enrichedRecs };
     localStorage.setItem(RECS_CACHE_KEY, JSON.stringify(recsCache));
     saveData();
-    txt.textContent = `Оновлено: ${recsCache.date}. Знайдено: ${recsCache.items.length}.`;
+    txt.textContent = `Оновлено: ${recsCache.date}. Знайдено: ${enrichedRecs.length}.`;
     render();
   } catch (e) {
     txt.textContent = 'Помилка: ' + e.message;
