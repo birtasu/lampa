@@ -51,7 +51,7 @@
     .dropdown-menu {
       position: absolute; right: 0; top: calc(100% + 6px);
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      min-width: 235px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      min-width: 245px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,0.55);
       display: none; flex-direction: column; gap: 2px; z-index: 60;
     }
     .dropdown-menu.open { display: flex; }
@@ -66,25 +66,31 @@
     main { max-width: 1200px; margin: 14px auto; padding: 0 12px; }
 
     .toolbar {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center;
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center;
     }
     select, input[type="number"], input[type="text"], textarea {
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
       padding: 8px 10px; border-radius: 9px; font-size: 0.84rem;
     }
-    .status-select { font-weight: 600; min-width: 165px; }
+    .status-select { font-weight: 600; min-width: 175px; }
     .search-box { flex: 1; min-width: 160px; }
 
     .status-banner {
       background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.35);
       border-radius: 10px; padding: 10px 12px; margin-bottom: 14px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-      font-size: 0.82rem;
+      display: flex; flex-direction: column; gap: 8px; font-size: 0.82rem;
     }
+    .recs-top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .recs-filters {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .recs-filters select { padding: 6px 9px; font-size: 0.8rem; }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
       gap: 12px;
     }
     @media (max-width: 480px) {
@@ -134,12 +140,16 @@
       border-radius: 999px; width: fit-content;
     }
 
-    .card-body { padding: 9px; display: flex; flex-direction: column; flex: 1; gap: 4px; }
+    .card-body { padding: 9px; display: flex; flex-direction: column; flex: 1; gap: 3px; }
     .card-title {
       font-size: 0.86rem; font-weight: 700; line-height: 1.25; cursor: pointer;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .card-meta { font-size: 0.72rem; color: var(--muted); }
+    .card-genres {
+      font-size: 0.7rem; color: #94a3b8; line-height: 1.25;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .card-meta { font-size: 0.71rem; color: var(--muted); line-height: 1.3; }
     .card-footer { margin-top: auto; padding-top: 6px; display: flex; flex-direction: column; gap: 4px; }
     .card-footer select { padding: 5px 6px; font-size: 0.76rem; }
     .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -175,7 +185,8 @@
     .sr-item img { width: 44px; height: 66px; object-fit: cover; border-radius: 6px; background: #1e2533; flex-shrink: 0; }
     .sr-info { flex: 1; min-width: 0; }
     .sr-title { font-size: 0.86rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sr-meta { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+    .sr-genres { font-size: 0.7rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sr-meta { font-size: 0.71rem; color: var(--muted); line-height: 1.35; }
 
     .detail-header { display: flex; gap: 14px; }
     .detail-poster { width: 105px; height: 158px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: #10141d; }
@@ -194,7 +205,7 @@
         <div class="stats-mini" id="menuStats">Завантаження...</div>
         <div class="dropdown-divider"></div>
         <button onclick="openSettingsModal(); closeMenu();">🔑 Налаштування TMDB API</button>
-        <button onclick="syncAllMetadataFromTMDB(); closeMenu();">🔄 Оновити базу (сезони/статуси)</button>
+        <button onclick="syncAllMetadataFromTMDB(); closeMenu();">🔄 Оновити базу (роки/жанри/сезони)</button>
         <div class="dropdown-divider"></div>
         <button onclick="exportJSON(); closeMenu();">💾 Експорт JSON</button>
         <button onclick="document.getElementById('importFile').click(); closeMenu();">📂 Імпорт JSON</button>
@@ -212,6 +223,7 @@
       <option value="planned" id="opt-planned">⏳ В очікуванні (0)</option>
       <option value="all" id="opt-all">📋 Усі записи (0)</option>
       <option value="recommendations" id="opt-recs">✨ Рекомендації (0)</option>
+      <option value="trending" id="opt-trending">🔥 Топ-10 зараз (10)</option>
     </select>
 
     <select id="typeFilter" onchange="render()">
@@ -225,13 +237,36 @@
     <select id="sortSelect" onchange="render()">
       <option value="userRating">Мій рейтинг</option>
       <option value="imdb">Рейтинг IMDb</option>
+      <option value="year">За роком</option>
       <option value="title">За назвою</option>
     </select>
   </div>
 
   <div id="recsBanner" class="status-banner" style="display:none;">
-    <div id="recsStatusText">Оновлюється раз на день на основі ваших оцінок (≥ 8).</div>
-    <button onclick="refreshRecommendations(true)" class="primary">🔄 Оновити</button>
+    <div class="recs-top">
+      <div id="recsStatusText">Оновлюється раз на день на основі ваших оцінок (≥ 8) та антипатій (≤ 6).</div>
+      <button onclick="refreshRecommendations(true)" class="primary">🔄 Оновити</button>
+    </div>
+    <div class="recs-filters">
+      <select id="recYearFilter" onchange="render()">
+        <option value="all">Всі роки</option>
+        <option value="2030-2027">2030–2027</option>
+        <option value="2026-2023">2026–2023</option>
+        <option value="2022-2019">2022–2019</option>
+        <option value="2018-2014">2018–2014</option>
+        <option value="older">2013 і раніше</option>
+      </select>
+      <select id="recGenreFilter" onchange="render()">
+        <option value="all">Всі жанри</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="trendingBanner" class="status-banner" style="display:none;">
+    <div class="recs-top">
+      <div id="trendingStatusText">🔥 Актуальний Топ-10 фільмів і серіалів, що зараз у тренді.</div>
+      <button onclick="refreshTrending(true)" class="primary">🔄 Оновити</button>
+    </div>
   </div>
 
   <div id="grid" class="grid"></div>
@@ -265,8 +300,10 @@
             <option value="tv">Серіал</option>
             <option value="movie">Фільм</option>
           </select>
-          <input type="number" id="newUserRating" min="1" max="10" step="0.5" placeholder="Оцінка 1-10" style="width:110px" />
+          <input type="text" id="newYear" placeholder="Рік (напр. 2024)" style="width:120px" />
+          <input type="number" id="newUserRating" min="1" max="10" step="0.5" placeholder="Оцінка" style="width:90px" />
         </div>
+        <input type="text" id="newGenres" placeholder="Жанри через кому (напр. Фантастика, Трилер)" />
         <textarea id="newDesc" rows="2" placeholder="Короткий опис"></textarea>
         <button class="primary" onclick="addManualSeries()">Додати вручну</button>
       </div>
@@ -288,7 +325,7 @@
   <div class="modal">
     <h2>Налаштування TMDB API</h2>
     <p class="hint">
-      Вставте ваш безкоштовний <strong>TMDB API Key (v3)</strong>. Він зберігається локально у вашому браузері та потрібен для пошуку, постерів, кількості сезонів/серій, статусу виходу та трейлерів.
+      Вставте ваш безкоштовний <strong>TMDB API Key (v3)</strong>. Він зберігається локально у вашому браузері та потрібен для пошуку, постерів, років випуску, жанрів, сезонів/серій, статусу, трейлерів та живого Топ-10.
     </p>
     <div>
       <label>TMDB API Key (v3)</label>
@@ -308,7 +345,8 @@
 <script>
 const STORAGE_KEY = 'kinotracker_data_v3';
 const TMDB_KEY_STORAGE = 'kinotracker_tmdb_key';
-const RECS_CACHE_KEY = 'kinotracker_recs_cache_v4';
+const RECS_CACHE_KEY = 'kinotracker_recs_cache_v6';
+const TRENDING_CACHE_KEY = 'kinotracker_trending_cache_v1';
 
 const DEFAULT_SERIES = [
   { id: "custom_1797529196325", title: "Король Талси", origTitle: "Tulsa King", status: "watched", mediaType: "tv", imdb: 8.317, userRating: 7.5, tmdbId: 153312, poster: "https://image.tmdb.org/t/p/w500/11Zu9w5heCOhzNIjQVjAnpiVa9W.jpg", desc: "Історія італійського мафіозі Двайта «Генерала» Манфреді, якого після тривалого ув’язнення відправляють у Талсу, штат Оклахома." },
@@ -348,6 +386,7 @@ const DEFAULT_SERIES = [
 
 let seriesList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_SERIES;
 let recsCache = JSON.parse(localStorage.getItem(RECS_CACHE_KEY)) || { date: null, items: [] };
+let trendingCache = JSON.parse(localStorage.getItem(TRENDING_CACHE_KEY)) || { date: null, items: [] };
 let lastSearchEnriched = [];
 
 function saveData() {
@@ -376,6 +415,39 @@ function getShowStatusMeta(status) {
   return null;
 }
 
+function formatYearRange(mediaType, firstDate, lastDate, showStatus) {
+  const start = firstDate ? String(firstDate).slice(0, 4) : '';
+  if (!start) return '';
+  if (mediaType === 'movie') return start;
+  const end = lastDate ? String(lastDate).slice(0, 4) : '';
+  if (showStatus === 'Ended' || showStatus === 'Canceled') {
+    return (end && end !== start) ? `${start}–${end}` : start;
+  }
+  if (showStatus === 'Returning Series' || showStatus === 'In Production') {
+    return `${start}–...`;
+  }
+  return (end && end !== start) ? `${start}–${end}` : start;
+}
+
+function getNumericYear(item) {
+  const str = item.year || item.yearRange || '';
+  const m = String(str).match(/\d{4}/);
+  return m ? parseInt(m[0], 10) : 0;
+}
+
+function updateRecGenreOptions() {
+  const select = document.getElementById('recGenreFilter');
+  const prev = select.value;
+  const set = new Set();
+  (recsCache.items || []).forEach(item => {
+    (item.genres || []).forEach(g => set.add(g));
+  });
+  const sorted = Array.from(set).sort((a, b) => a.localeCompare(b, 'uk'));
+  select.innerHTML = `<option value="all">Всі жанри</option>` +
+    sorted.map(g => `<option value="${g}">${g}</option>`).join('');
+  if (sorted.includes(prev)) select.value = prev;
+}
+
 function updateCounts() {
   const watched = seriesList.filter(s => s.status === 'watched');
   const watching = seriesList.filter(s => s.status === 'watching');
@@ -385,17 +457,33 @@ function updateCounts() {
   document.getElementById('opt-planned').textContent = `⏳ В очікуванні (${planned.length})`;
   document.getElementById('opt-all').textContent = `📋 Усі записи (${seriesList.length})`;
   document.getElementById('opt-recs').textContent = `✨ Рекомендації (${(recsCache.items || []).length})`;
+  document.getElementById('opt-trending').textContent = `🔥 Топ-10 зараз (${(trendingCache.items || []).length || 10})`;
 
   const rated = seriesList.filter(s => s.userRating != null);
   const avg = rated.length ? (rated.reduce((a, b) => a + b.userRating, 0) / rated.length).toFixed(1) : '—';
   document.getElementById('menuStats').innerHTML = `Усього: <b>${seriesList.length}</b> • Середня оцінка: <b>${avg}</b>`;
+  updateRecGenreOptions();
 }
 
 function onStatusFilterChange() {
   const val = document.getElementById('statusFilter').value;
   document.getElementById('recsBanner').style.display = val === 'recommendations' ? 'flex' : 'none';
+  document.getElementById('trendingBanner').style.display = val === 'trending' ? 'flex' : 'none';
   if (val === 'recommendations') checkDailyRecs();
+  if (val === 'trending') checkDailyTrending();
   render();
+}
+
+function matchesYearFilter(item, filterVal) {
+  if (filterVal === 'all') return true;
+  const y = getNumericYear(item);
+  if (!y) return false;
+  if (filterVal === '2030-2027') return y >= 2027 && y <= 2030;
+  if (filterVal === '2026-2023') return y >= 2023 && y <= 2026;
+  if (filterVal === '2022-2019') return y >= 2019 && y <= 2022;
+  if (filterVal === '2018-2014') return y >= 2014 && y <= 2018;
+  if (filterVal === 'older') return y <= 2013;
+  return true;
 }
 
 function render() {
@@ -405,61 +493,88 @@ function render() {
   const query = document.getElementById('searchInput').value.toLowerCase().trim();
   const sortBy = document.getElementById('sortSelect').value;
 
-  let items = statusFilter === 'recommendations'
-    ? (recsCache.items || [])
-    : (statusFilter === 'all' ? [...seriesList] : seriesList.filter(s => s.status === statusFilter));
+  let items;
+  if (statusFilter === 'recommendations') {
+    items = [...(recsCache.items || [])];
+  } else if (statusFilter === 'trending') {
+    items = [...(trendingCache.items || [])];
+  } else if (statusFilter === 'all') {
+    items = [...seriesList];
+  } else {
+    items = seriesList.filter(s => s.status === statusFilter);
+  }
 
   if (typeFilter !== 'all') {
     items = items.filter(s => (s.mediaType || 'tv') === typeFilter);
+  }
+  if (statusFilter === 'recommendations') {
+    const yf = document.getElementById('recYearFilter').value;
+    const gf = document.getElementById('recGenreFilter').value;
+    if (yf !== 'all') items = items.filter(s => matchesYearFilter(s, yf));
+    if (gf !== 'all') items = items.filter(s => (s.genres || []).includes(gf));
   }
   if (query) {
     items = items.filter(s =>
       (s.title && s.title.toLowerCase().includes(query)) ||
       (s.origTitle && s.origTitle.toLowerCase().includes(query)) ||
-      (s.desc && s.desc.toLowerCase().includes(query))
+      (s.desc && s.desc.toLowerCase().includes(query)) ||
+      ((s.genres || []).join(' ').toLowerCase().includes(query))
     );
   }
-  if (statusFilter !== 'recommendations') {
+  if (statusFilter !== 'recommendations' && statusFilter !== 'trending') {
     items.sort((a, b) => {
       if (sortBy === 'userRating') return (b.userRating || 0) - (a.userRating || 0);
       if (sortBy === 'imdb') return (b.imdb || 0) - (a.imdb || 0);
+      if (sortBy === 'year') return getNumericYear(b) - getNumericYear(a);
       return (a.title || '').localeCompare(b.title || '', 'uk');
     });
   }
 
   if (!items.length) {
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">
-      ${statusFilter === 'recommendations'
-        ? (getTmdbKey() ? 'Натисніть «Оновити» для завантаження рекомендацій з TMDB.' : 'Додайте ключ TMDB API у ⚙️ Меню.')
-        : 'Нічого не знайдено.'}
-    </div>`;
+    let emptyMsg = 'Нічого не знайдено.';
+    if (statusFilter === 'recommendations') {
+      emptyMsg = getTmdbKey() ? 'За вибраними фільтрами нічого не знайдено або натисніть «Оновити».' : 'Додайте ключ TMDB API у ⚙️ Меню.';
+    } else if (statusFilter === 'trending') {
+      emptyMsg = getTmdbKey() ? 'Натисніть «Оновити», щоб завантажити Топ-10 із TMDB.' : 'Додайте ключ TMDB API у ⚙️ Меню.';
+    }
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">${emptyMsg}</div>`;
     return;
   }
 
-  grid.innerHTML = items.map(s => {
+  grid.innerHTML = items.map((s, idx) => {
     const isMovie = (s.mediaType || 'tv') === 'movie';
     const typeLabel = isMovie ? 'Фільм' : 'Серіал';
     const stMeta = !isMovie ? getShowStatusMeta(s.showStatus) : null;
-    const seText = (!isMovie && s.seasons) ? `${s.seasons} сез.${s.episodes ? ' • ' + s.episodes + ' сер.' : ''}` : (s.year || '');
+    const yr = s.yearRange || s.year || '';
+    const se = (!isMovie && s.seasons) ? `${s.seasons} сез.${s.episodes ? ' / ' + s.episodes + ' сер.' : ''}` : '';
+    const metaLine = [yr, se].filter(Boolean).join(' • ');
+    const genresLine = (s.genres || []).slice(0, 2).join(', ');
     const posterHtml = s.poster
       ? `<img src="${s.poster}" alt="${s.title}" loading="lazy" />`
       : `<div class="poster-fallback"><div class="title-art">${s.title}</div></div>`;
 
-    if (statusFilter === 'recommendations') {
+    if (statusFilter === 'recommendations' || statusFilter === 'trending') {
+      const topRightBadge = statusFilter === 'trending'
+        ? `<div class="badge-tr">#${idx + 1}</div>`
+        : (s.matchCount ? `<div class="badge-tr">Збігів: ${s.matchCount}</div>` : '');
+      const alreadyInLib = seriesList.some(x => x.tmdbId === s.tmdbId && s.tmdbId);
       return `
         <div class="card">
-          <div class="poster-wrap" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "rec")'>
+          <div class="poster-wrap" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "${statusFilter}")'>
             ${posterHtml}
             ${s.imdb ? `<div class="badge-tl">★ ${Number(s.imdb).toFixed(1)}</div>` : ''}
-            ${s.matchCount ? `<div class="badge-tr">Збігів: ${s.matchCount}</div>` : ''}
+            ${topRightBadge}
             <div class="badge-bl">${typeLabel}</div>
             ${stMeta ? `<div class="badge-br ${stMeta.cls}">${stMeta.short}</div>` : ''}
           </div>
           <div class="card-body">
-            <div class="card-title" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "rec")'>${s.title}</div>
-            <div class="card-meta">${seText || s.reason || ''}</div>
+            <div class="card-title" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "${statusFilter}")'>${s.title}</div>
+            ${genresLine ? `<div class="card-genres">${genresLine}</div>` : ''}
+            <div class="card-meta">${metaLine || s.reason || '&nbsp;'}</div>
             <div class="card-footer">
-              <button class="primary" onclick='addFromRec(${JSON.stringify(s).replace(/'/g, "&apos;")})'>➕ В очікування</button>
+              ${alreadyInLib
+                ? `<button disabled style="opacity:0.65; cursor:default;">✅ Вже у списку</button>`
+                : `<button class="primary" onclick='addFromRecOrTrending(${JSON.stringify(s).replace(/'/g, "&apos;")}, "${statusFilter}")'>➕ В очікування</button>`}
             </div>
           </div>
         </div>
@@ -477,7 +592,8 @@ function render() {
         </div>
         <div class="card-body">
           <div class="card-title" onclick="openDetailById('${s.id}')">${s.title}</div>
-          <div class="card-meta">${seText || '&nbsp;'}</div>
+          ${genresLine ? `<div class="card-genres">${genresLine}</div>` : ''}
+          <div class="card-meta">${metaLine || '&nbsp;'}</div>
           <div class="card-footer">
             <select onchange="changeStatus('${s.id}', this.value)">
               <option value="planned" ${s.status==='planned'?'selected':''}>⏳ В очікуванні</option>
@@ -505,6 +621,8 @@ function openSearchDetail(idx) {
     title: r.title || r.name,
     origTitle: r.original_title || r.original_name || '',
     imdb: r.vote_average || null,
+    yearRange: r.yearRange || '',
+    genres: r.genres || [],
     seasons: r.seasons || null,
     episodes: r.episodes || null,
     showStatus: r.media_type === 'tv' ? (r.showStatus || null) : null,
@@ -515,10 +633,12 @@ function openSearchDetail(idx) {
 }
 
 async function openDetailModal(s, mode) {
-  // mode: "library" | "rec" | "search"
   const isMovie = (s.mediaType || 'tv') === 'movie';
   const stMeta = !isMovie ? getShowStatusMeta(s.showStatus) : null;
-  const info = isMovie ? 'Фільм' : `Серіал${s.seasons ? ' • ' + s.seasons + ' сез.' : ''}${s.episodes ? ' • ' + s.episodes + ' сер.' : ''}`;
+  const yr = s.yearRange || s.year || '';
+  const se = (!isMovie && s.seasons) ? `${s.seasons} сез.${s.episodes ? ' / ' + s.episodes + ' сер.' : ''}` : '';
+  const info = [isMovie ? 'Фільм' : 'Серіал', yr, se].filter(Boolean).join(' • ');
+  const genresText = (s.genres || []).join(', ');
   const poster = s.poster ? `<img class="detail-poster" src="${s.poster}" />` : '';
 
   let actionHtml = '';
@@ -541,8 +661,9 @@ async function openDetailModal(s, mode) {
   document.getElementById('detailContent').innerHTML = `
     <div class="detail-header">
       ${poster}
-      <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px;">
+      <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:5px;">
         <h2>${s.title}</h2>
+        ${genresText ? `<div class="card-genres" style="white-space:normal;">${genresText}</div>` : ''}
         <div class="card-meta">${s.origTitle || ''}</div>
         <div class="card-meta"><b>${info}</b> ${s.imdb ? '• ★ ' + Number(s.imdb).toFixed(1) : ''}</div>
         ${stMeta ? `<span class="status-chip ${stMeta.cls}">${stMeta.label}</span>` : ''}
@@ -557,7 +678,6 @@ async function openDetailModal(s, mode) {
   `;
   document.getElementById('detailModal').classList.add('open');
 
-  // Завантажуємо трейлер з YouTube через TMDB API
   if (s.tmdbId && getTmdbKey()) {
     try {
       const mType = s.mediaType || 'tv';
@@ -590,25 +710,29 @@ function deleteSeries(id) {
   saveData();
   render();
 }
-function addFromRec(rec) {
-  if (seriesList.some(x => x.tmdbId === rec.tmdbId && rec.tmdbId)) return;
+function addFromRecOrTrending(item, source) {
+  if (seriesList.some(x => x.tmdbId === item.tmdbId && item.tmdbId)) return;
   seriesList.unshift({
-    id: 'tmdb_' + rec.tmdbId,
-    tmdbId: rec.tmdbId,
-    mediaType: rec.mediaType || 'tv',
-    title: rec.title,
-    origTitle: rec.origTitle || '',
+    id: `${item.mediaType || 'tv'}_${item.tmdbId}`,
+    tmdbId: item.tmdbId,
+    mediaType: item.mediaType || 'tv',
+    title: item.title,
+    origTitle: item.origTitle || '',
     status: 'planned',
-    imdb: rec.imdb,
+    imdb: item.imdb,
     userRating: null,
-    seasons: rec.seasons || null,
-    episodes: rec.episodes || null,
-    showStatus: rec.showStatus || null,
-    poster: rec.poster,
-    desc: rec.desc
+    yearRange: item.yearRange || item.year || '',
+    genres: item.genres || [],
+    seasons: item.seasons || null,
+    episodes: item.episodes || null,
+    showStatus: item.showStatus || null,
+    poster: item.poster,
+    desc: item.desc
   });
-  recsCache.items = recsCache.items.filter(x => x.tmdbId !== rec.tmdbId);
-  localStorage.setItem(RECS_CACHE_KEY, JSON.stringify(recsCache));
+  if (source === 'recommendations') {
+    recsCache.items = recsCache.items.filter(x => x.tmdbId !== item.tmdbId);
+    localStorage.setItem(RECS_CACHE_KEY, JSON.stringify(recsCache));
+  }
   saveData();
   render();
 }
@@ -644,7 +768,6 @@ async function tmdbFetch(path, params = {}) {
   return res.json();
 }
 
-// Живий пошук у TMDB із паралельним підтягуванням сезонів, серій і статусу
 async function searchTMDB() {
   const q = document.getElementById('tmdbSearchInput').value.trim();
   const statusEl = document.getElementById('tmdbSearchStatus');
@@ -654,7 +777,7 @@ async function searchTMDB() {
     statusEl.textContent = 'Спочатку додайте TMDB API Key у ⚙️ Меню.';
     return;
   }
-  statusEl.textContent = 'Шукаю та підтягую сезони/серії...';
+  statusEl.textContent = 'Шукаю та підтягую роки, жанри, сезони...';
   box.innerHTML = '';
   try {
     const data = await tmdbFetch('/search/multi', { query: q });
@@ -665,31 +788,42 @@ async function searchTMDB() {
     }
 
     lastSearchEnriched = await Promise.all(hits.map(async r => {
-      if (r.media_type === 'tv') {
-        try {
-          const d = await tmdbFetch(`/tv/${r.id}`);
-          return { ...r, seasons: d.number_of_seasons, episodes: d.number_of_episodes, showStatus: d.status };
-        } catch { return r; }
+      try {
+        const d = await tmdbFetch(`/${r.media_type}/${r.id}`);
+        const genres = (d.genres || []).map(g => g.name);
+        const yearRange = r.media_type === 'tv'
+          ? formatYearRange('tv', d.first_air_date, d.last_air_date, d.status)
+          : formatYearRange('movie', d.release_date);
+        return {
+          ...r,
+          genres,
+          yearRange,
+          seasons: r.media_type === 'tv' ? d.number_of_seasons : null,
+          episodes: r.media_type === 'tv' ? d.number_of_episodes : null,
+          showStatus: r.media_type === 'tv' ? d.status : null
+        };
+      } catch {
+        return { ...r, yearRange: (r.release_date || r.first_air_date || '').slice(0, 4), genres: [] };
       }
-      return r;
     }));
 
     statusEl.textContent = `Знайдено: ${lastSearchEnriched.length} (натисніть на рядок для опису й трейлера)`;
     box.innerHTML = lastSearchEnriched.map((r, idx) => {
       const title = r.title || r.name;
-      const year = (r.release_date || r.first_air_date || '').slice(0, 4);
       const isTv = r.media_type === 'tv';
       const poster = r.poster_path ? 'https://image.tmdb.org/t/p/w200' + r.poster_path : '';
       const se = isTv && r.seasons ? ` • ${r.seasons} сез. / ${r.episodes || '?'} сер.` : '';
       const stMeta = isTv ? getShowStatusMeta(r.showStatus) : null;
       const stText = stMeta ? ` • ${stMeta.label}` : '';
+      const gText = (r.genres || []).slice(0, 3).join(', ');
       return `
         <div class="sr-item">
           <div class="sr-clickable" onclick="openSearchDetail(${idx})">
             <img src="${poster}" alt="" />
             <div class="sr-info">
               <div class="sr-title">${title}</div>
-              <div class="sr-meta">${isTv ? 'Серіал' : 'Фільм'}${year ? ' • ' + year : ''} • ★ ${(r.vote_average || 0).toFixed(1)}${se}${stText}</div>
+              ${gText ? `<div class="sr-genres">${gText}</div>` : ''}
+              <div class="sr-meta">${isTv ? 'Серіал' : 'Фільм'}${r.yearRange ? ' • ' + r.yearRange : ''} • ★ ${(r.vote_average || 0).toFixed(1)}${se}${stText}</div>
             </div>
           </div>
           <button class="primary" onclick='addFromSearch(${r.id}, "${r.media_type}")'>➕</button>
@@ -705,6 +839,9 @@ async function addFromSearch(tmdbId, mediaType) {
   const status = document.getElementById('quickAddStatus').value;
   try {
     const d = await tmdbFetch(`/${mediaType}/${tmdbId}`);
+    const yearRange = mediaType === 'tv'
+      ? formatYearRange('tv', d.first_air_date, d.last_air_date, d.status)
+      : formatYearRange('movie', d.release_date);
     seriesList.unshift({
       id: `${mediaType}_${tmdbId}`,
       tmdbId,
@@ -714,6 +851,8 @@ async function addFromSearch(tmdbId, mediaType) {
       status,
       imdb: d.vote_average || null,
       userRating: null,
+      yearRange,
+      genres: (d.genres || []).map(g => g.name),
       seasons: d.number_of_seasons || null,
       episodes: d.number_of_episodes || null,
       showStatus: mediaType === 'tv' ? (d.status || null) : null,
@@ -733,11 +872,13 @@ function addManualSeries() {
   if (!title) return;
   const mediaType = document.getElementById('newType').value;
   const status = document.getElementById('quickAddStatus').value;
+  const yearRange = document.getElementById('newYear').value.trim();
+  const genres = document.getElementById('newGenres').value.split(',').map(x => x.trim()).filter(Boolean);
   const ratingVal = document.getElementById('newUserRating').value;
   const desc = document.getElementById('newDesc').value.trim();
   seriesList.unshift({
     id: 'custom_' + Date.now(),
-    title, origTitle: '', status, mediaType,
+    title, origTitle: '', status, mediaType, yearRange, genres,
     imdb: null, userRating: ratingVal ? parseFloat(ratingVal) : null, desc
   });
   saveData();
@@ -748,7 +889,7 @@ function addManualSeries() {
 async function syncAllMetadataFromTMDB() {
   if (!getTmdbKey()) { openSettingsModal(); return; }
   const msg = document.getElementById('tmdbSyncMsg');
-  if (msg) msg.textContent = 'Оновлюю постери, сезони, серії та статуси...';
+  if (msg) msg.textContent = 'Оновлюю постери, роки, жанри, сезони, серії та статуси...';
   let updated = 0;
   for (const s of seriesList) {
     try {
@@ -759,6 +900,10 @@ async function syncAllMetadataFromTMDB() {
         if (d.poster_path) s.poster = 'https://image.tmdb.org/t/p/w500' + d.poster_path;
         if (d.overview) s.desc = d.overview;
         if (d.vote_average) s.imdb = d.vote_average;
+        s.genres = (d.genres || []).map(g => g.name);
+        s.yearRange = mType === 'tv'
+          ? formatYearRange('tv', d.first_air_date, d.last_air_date, d.status)
+          : formatYearRange('movie', d.release_date);
         if (mType === 'tv') {
           s.seasons = d.number_of_seasons || null;
           s.episodes = d.number_of_episodes || null;
@@ -780,7 +925,7 @@ function checkDailyRecs() {
   const txt = document.getElementById('recsStatusText');
   if (!getTmdbKey()) { txt.textContent = 'Додайте TMDB API Key у ⚙️ Меню.'; return; }
   if (recsCache.date === getTodayStr() && recsCache.items.length > 0) {
-    txt.textContent = `Останнє оновлення: ${recsCache.date}.`;
+    txt.textContent = `Останнє оновлення: ${recsCache.date} (на основі ваших фаворитів ≥ 8 та антипатій ≤ 6).`;
   } else {
     refreshRecommendations(false);
   }
@@ -789,21 +934,35 @@ function checkDailyRecs() {
 async function refreshRecommendations() {
   const txt = document.getElementById('recsStatusText');
   if (!getTmdbKey()) { openSettingsModal(); return; }
-  txt.textContent = 'Аналізую ваші оцінки та завантажую сезони/статуси...';
+  txt.textContent = 'Аналізую ваші оцінки (≥ 8 та антипатії ≤ 6) і ротую донорів...';
   try {
-    const favorites = seriesList.filter(s => s.status === 'watched' && (s.userRating || 0) >= 8).slice(0, 6);
+    // 1. Щоденна ротація всіх серіалів із рейтингом >= 8 (спочатку найвищі оцінки, потім випадкова перетасовка)
+    const allFavs = seriesList.filter(s => s.status === 'watched' && (s.userRating || 0) >= 8 && s.tmdbId);
+    const shuffledFavs = [...allFavs].sort(() => Math.random() - 0.5);
+    shuffledFavs.sort((a, b) => (b.userRating || 0) - (a.userRating || 0) + (Math.random() - 0.5) * 1.5);
+    const favorites = shuffledFavs.slice(0, 6);
+
+    // 2. Антипатії: серіали з оцінкою <= 6
+    const disliked = seriesList.filter(s => s.userRating != null && s.userRating <= 6 && s.tmdbId).slice(0, 5);
+    const dislikedRecIds = new Set();
+    for (const bad of disliked) {
+      try {
+        const badRecs = await tmdbFetch(`/tv/${bad.tmdbId}/recommendations`);
+        (badRecs.results || []).slice(0, 8).forEach(r => dislikedRecIds.add(r.id));
+      } catch {}
+    }
+
     const existingIds = new Set(seriesList.map(s => s.tmdbId).filter(Boolean));
     const map = new Map();
 
     for (const fav of favorites) {
-      if (!fav.tmdbId) continue;
       const recData = await tmdbFetch(`/tv/${fav.tmdbId}/recommendations`);
       (recData.results || []).forEach(r => {
-        if (existingIds.has(r.id)) return;
+        if (existingIds.has(r.id) || dislikedRecIds.has(r.id)) return;
         if (!map.has(r.id)) {
           map.set(r.id, {
             tmdbId: r.id, mediaType: 'tv', title: r.name, origTitle: r.original_name,
-            year: (r.first_air_date || '').slice(0, 4), imdb: r.vote_average,
+            yearRange: (r.first_air_date || '').slice(0, 4), imdb: r.vote_average,
             poster: r.poster_path ? 'https://image.tmdb.org/t/p/w500' + r.poster_path : null,
             desc: r.overview, matchCount: 1, reason: `схоже на «${fav.title}»`
           });
@@ -817,13 +976,15 @@ async function refreshRecommendations() {
 
     const topRecs = Array.from(map.values())
       .sort((a, b) => b.matchCount - a.matchCount || (b.imdb || 0) - (a.imdb || 0))
-      .slice(0, 24);
+      .slice(0, 30);
 
     const enrichedRecs = await Promise.all(topRecs.map(async item => {
       try {
         const d = await tmdbFetch(`/tv/${item.tmdbId}`);
         return {
           ...item,
+          genres: (d.genres || []).map(g => g.name),
+          yearRange: formatYearRange('tv', d.first_air_date, d.last_air_date, d.status),
           seasons: d.number_of_seasons || null,
           episodes: d.number_of_episodes || null,
           showStatus: d.status || null
@@ -834,7 +995,71 @@ async function refreshRecommendations() {
     recsCache = { date: getTodayStr(), items: enrichedRecs };
     localStorage.setItem(RECS_CACHE_KEY, JSON.stringify(recsCache));
     saveData();
-    txt.textContent = `Оновлено: ${recsCache.date}. Знайдено: ${enrichedRecs.length}.`;
+    txt.textContent = `Оновлено: ${recsCache.date}. Знайдено: ${enrichedRecs.length} (виключено схожі на ≤ 6).`;
+    render();
+  } catch (e) {
+    txt.textContent = 'Помилка: ' + e.message;
+  }
+}
+
+function checkDailyTrending() {
+  const txt = document.getElementById('trendingStatusText');
+  if (!getTmdbKey()) { txt.textContent = 'Додайте TMDB API Key у ⚙️ Меню, щоб завантажити Топ-10.'; return; }
+  if (trendingCache.date === getTodayStr() && trendingCache.items.length > 0) {
+    txt.textContent = `🔥 Актуальний Топ-10 фільмів і серіалів зараз (оновлено: ${trendingCache.date}).`;
+  } else {
+    refreshTrending(false);
+  }
+}
+
+async function refreshTrending() {
+  const txt = document.getElementById('trendingStatusText');
+  if (!getTmdbKey()) { openSettingsModal(); return; }
+  txt.textContent = 'Завантажую актуальний Топ-10 тижня з TMDB...';
+  try {
+    const data = await tmdbFetch('/trending/all/week');
+    const top10 = (data.results || [])
+      .filter(r => r.media_type === 'tv' || r.media_type === 'movie')
+      .slice(0, 10);
+
+    const enriched = await Promise.all(top10.map(async r => {
+      try {
+        const d = await tmdbFetch(`/${r.media_type}/${r.id}`);
+        return {
+          tmdbId: r.id,
+          mediaType: r.media_type,
+          title: d.title || d.name,
+          origTitle: d.original_title || d.original_name || '',
+          imdb: d.vote_average || r.vote_average || null,
+          genres: (d.genres || []).map(g => g.name),
+          yearRange: r.media_type === 'tv'
+            ? formatYearRange('tv', d.first_air_date, d.last_air_date, d.status)
+            : formatYearRange('movie', d.release_date),
+          seasons: r.media_type === 'tv' ? d.number_of_seasons : null,
+          episodes: r.media_type === 'tv' ? d.number_of_episodes : null,
+          showStatus: r.media_type === 'tv' ? d.status : null,
+          poster: d.poster_path ? 'https://image.tmdb.org/t/p/w500' + d.poster_path : null,
+          desc: d.overview || r.overview || ''
+        };
+      } catch {
+        return {
+          tmdbId: r.id,
+          mediaType: r.media_type,
+          title: r.title || r.name,
+          origTitle: r.original_title || r.original_name || '',
+          imdb: r.vote_average || null,
+          genres: [],
+          yearRange: (r.release_date || r.first_air_date || '').slice(0, 4),
+          poster: r.poster_path ? 'https://image.tmdb.org/t/p/w500' + r.poster_path : null,
+          desc: r.overview || ''
+        };
+      }
+    }));
+
+    trendingCache = { date: getTodayStr(), items: enriched };
+    localStorage.setItem(TRENDING_CACHE_KEY, JSON.stringify(trendingCache));
+    updateCounts();
+    txt.textContent = `🔥 Актуальний Топ-10 фільмів і серіалів зараз (оновлено: ${trendingCache.date}).`;
     render();
   } catch (e) {
     txt.textContent = 'Помилка: ' + e.message;
