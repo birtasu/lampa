@@ -205,7 +205,7 @@
         <div class="stats-mini" id="menuStats">Завантаження...</div>
         <div class="dropdown-divider"></div>
         <button onclick="openSettingsModal(); closeMenu();">🔑 Налаштування TMDB API</button>
-        <button onclick="syncAllMetadataFromTMDB(); closeMenu();">🔄 Оновити базу (роки/жанри/сезони)</button>
+        <button onclick="syncAllMetadataFromTMDB(); closeMenu();">🔄 Оновити базу</button>
         <div class="dropdown-divider"></div>
         <button onclick="exportJSON(); closeMenu();">💾 Експорт JSON</button>
         <button onclick="document.getElementById('importFile').click(); closeMenu();">📂 Імпорт JSON</button>
@@ -821,9 +821,11 @@ async function searchTMDB() {
           <div class="sr-clickable" onclick="openSearchDetail(${idx})">
             <img src="${poster}" alt="" />
             <div class="sr-info">
-              <div class="sr-title">${title}</div>
+              <div class="sr-title">${title} ★ ${(r.vote_average || 0).toFixed(1)}</div>
               ${gText ? `<div class="sr-genres">${gText}</div>` : ''}
-              <div class="sr-meta">${isTv ? 'Серіал' : 'Фільм'}${r.yearRange ? ' • ' + r.yearRange : ''} • ★ ${(r.vote_average || 0).toFixed(1)}${se}${stText}</div>
+              <div class="sr-meta">${isTv ? 'Серіал' : 'Фільм'}${r.yearRange ? ' • ' + r.yearRange : ''}</div>
+			  <div class="sr-meta">${se}</div>
+			  <div class="sr-meta">${stText}</div>
             </div>
           </div>
           <button class="primary" onclick='addFromSearch(${r.id}, "${r.media_type}")'>➕</button>
