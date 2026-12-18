@@ -31,8 +31,22 @@
       max-width: 1200px; margin: 0 auto; display: flex;
       align-items: center; justify-content: space-between; gap: 10px;
     }
-    .brand { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; }
+    .brand-wrap {
+      display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap;
+    }
+    .brand { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
     .brand span { color: var(--accent); }
+
+    .sync-badge {
+      font-size: 0.72rem; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      display: none; align-items: center; gap: 4px; white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .sync-badge.show { display: inline-flex; }
+    .sync-badge.saving { color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.1); }
+    .sync-badge.ok { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.1); }
+    .sync-badge.err { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
 
     .header-actions { display: flex; gap: 8px; align-items: center; position: relative; }
     button, .btn {
@@ -202,7 +216,10 @@
 
 <header>
   <div class="header-inner">
-    <div class="brand">🎬 Кіно<span>Трекер</span></div>
+    <div class="brand-wrap">
+      <div class="brand">🎬 Кіно<span>Трекер</span></div>
+      <div id="syncBadge" class="sync-badge"></div>
+    </div>
     <div class="header-actions">
       <button onclick="openAddModal()" class="primary">➕ Додати</button>
       <button onclick="toggleMenu(event)" id="menuBtn">⚙️ Меню</button>
@@ -212,8 +229,8 @@
         <button onclick="openSettingsModal(); closeMenu();">🔑 Налаштування API (TMDB + AI + Gist)</button>
         <button onclick="syncAllMetadataFromTMDB(); closeMenu();">🔄 Оновити базу</button>
         <div class="dropdown-divider"></div>
-        <button onclick="saveToGist(); closeMenu();">☁️ Зберегти в Gist</button>
-        <button onclick="loadFromGist(); closeMenu();">⬇️ Завантажити з Gist</button>
+        <button onclick="saveToGist(true); closeMenu();">☁️ Зберегти в Gist</button>
+        <button onclick="loadFromGist(true); closeMenu();">⬇️ Завантажити з Gist</button>
         <div class="dropdown-divider"></div>
         <button onclick="exportJSON(); closeMenu();">💾 Експорт JSON</button>
         <button onclick="document.getElementById('importFile').click(); closeMenu();">📂 Імпорт JSON</button>
@@ -352,7 +369,7 @@
       <input type="text" id="geminiKeyInput" style="width:100%" placeholder="Наприклад: AIzaSy..." />
     </div>
     <div>
-      <label>GitHub Gist ID — для хмарної синхронізації</label>
+      <label>GitHub Gist ID — для автосинхронізації</label>
       <input type="text" id="gistIdInput" style="width:100%" placeholder="Наприклад: a1b2c3d4e5f6..." />
     </div>
     <div>
@@ -421,10 +438,35 @@ let recsCache = JSON.parse(localStorage.getItem(RECS_CACHE_KEY)) || { date: null
 let aiCache = JSON.parse(localStorage.getItem(AI_CACHE_KEY)) || { date: null, items: [] };
 let trendingCache = JSON.parse(localStorage.getItem(TRENDING_CACHE_KEY)) || { date: null, items: [] };
 let lastSearchEnriched = [];
+let gistSaveTimer = null;
+let syncHideTimer = null;
 
-function saveData() {
+function setSyncStatus(text, type = '', autoHideMs = 0) {
+  const badge = document.getElementById('syncBadge');
+  if (!badge) return;
+  if (syncHideTimer) { clearTimeout(syncHideTimer); syncHideTimer = null; }
+  badge.textContent = text;
+  badge.className = 'sync-badge show' + (type ? ' ' + type : '');
+  if (autoHideMs > 0) {
+    syncHideTimer = setTimeout(() => {
+      badge.classList.remove('show');
+    }, autoHideMs);
+  }
+}
+
+function scheduleGistSave() {
+  if (!getGistId() || !getGistToken()) return;
+  if (gistSaveTimer) clearTimeout(gistSaveTimer);
+  setSyncStatus('⏳ Зберігаю...', 'saving');
+  gistSaveTimer = setTimeout(() => {
+    saveToGist(false);
+  }, 2000);
+}
+
+function saveData(skipSync = false) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(seriesList));
   updateCounts();
+  if (!skipSync) scheduleGistSave();
 }
 function getTmdbKey() {
   return localStorage.getItem(TMDB_KEY_STORAGE) || '';
@@ -816,6 +858,9 @@ function saveApiKeys() {
   localStorage.setItem(GIST_ID_STORAGE, document.getElementById('gistIdInput').value.trim());
   localStorage.setItem(GIST_TOKEN_STORAGE, document.getElementById('gistTokenInput').value.trim());
   document.getElementById('tmdbSyncMsg').textContent = 'Усі ключі та налаштування збережено!';
+  if (getGistId() && getGistToken()) {
+    setSyncStatus('☁️ Gist підключено', 'ok', 2500);
+  }
 }
 
 async function tmdbFetch(path, params = {}) {
@@ -954,6 +999,7 @@ async function syncAllMetadataFromTMDB() {
   if (!getTmdbKey()) { openSettingsModal(); return; }
   const msg = document.getElementById('tmdbSyncMsg');
   if (msg) msg.textContent = 'Оновлюю постери, роки, жанри, сезони, серії та статуси...';
+  setSyncStatus('🔄 Оновлення бази...', 'saving');
   let updated = 0;
   for (const s of seriesList) {
     try {
@@ -980,7 +1026,7 @@ async function syncAllMetadataFromTMDB() {
   saveData();
   render();
   if (msg) msg.textContent = `Готово! Оновлено: ${updated} записів.`;
-  else alert(`Оновлено метадані для ${updated} записів!`);
+  setSyncStatus(`✅ Оновлено: ${updated}`, 'ok', 3000);
 }
 
 function getTodayStr() { return new Date().toISOString().slice(0, 10); }
@@ -1056,7 +1102,7 @@ async function refreshRecommendations() {
 
     recsCache = { date: getTodayStr(), items: enrichedRecs };
     localStorage.setItem(RECS_CACHE_KEY, JSON.stringify(recsCache));
-    saveData();
+    saveData(true);
     txt.textContent = `Оновлено: ${recsCache.date}. Знайдено: ${enrichedRecs.length} (виключено схожі на ≤ 6).`;
     render();
   } catch (e) {
@@ -1253,11 +1299,14 @@ async function refreshTrending() {
   }
 }
 
-async function saveToGist() {
+async function saveToGist(isManual = false) {
   const gistId = getGistId();
   const token = getGistToken();
-  if (!gistId || !token) { openSettingsModal(); return; }
-
+  if (!gistId || !token) {
+    if (isManual) openSettingsModal();
+    return;
+  }
+  setSyncStatus('☁️ Зберігаю...', 'saving');
   try {
     const res = await fetch(`https://api.github.com/gists/${gistId}`, {
       method: 'PATCH',
@@ -1275,17 +1324,21 @@ async function saveToGist() {
       })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    alert('☁️ Базу успішно збережено в GitHub Gist!');
+    setSyncStatus('✅ Збережено', 'ok', 2500);
   } catch (e) {
-    alert('Помилка збереження в Gist: ' + e.message);
+    setSyncStatus('⚠️ Помилка Gist', 'err', 4500);
+    console.warn('Gist save failed:', e);
   }
 }
 
-async function loadFromGist() {
+async function loadFromGist(isManual = false) {
   const gistId = getGistId();
   const token = getGistToken();
-  if (!gistId || !token) { openSettingsModal(); return; }
-
+  if (!gistId || !token) {
+    if (isManual) openSettingsModal();
+    return;
+  }
+  setSyncStatus('⬇️ Синхронізація...', 'saving');
   try {
     const res = await fetch(`https://api.github.com/gists/${gistId}`, {
       headers: {
@@ -1296,17 +1349,18 @@ async function loadFromGist() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     const file = data.files && data.files['kinotracker.json'];
-    if (!file || !file.content) throw new Error('Файл kinotracker.json не знайдено у Gist');
+    if (!file || !file.content) throw new Error('Файл kinotracker.json не знайдено');
 
     const parsed = JSON.parse(file.content);
-    if (!Array.isArray(parsed)) throw new Error('Невірний формат даних у Gist');
+    if (!Array.isArray(parsed)) throw new Error('Невірний формат JSON');
 
     seriesList = parsed;
-    saveData();
+    saveData(true);
     render();
-    alert(`⬇️ Завантажено ${seriesList.length} записів із GitHub Gist!`);
+    setSyncStatus(`☁️ Оновлено (${seriesList.length})`, 'ok', 3000);
   } catch (e) {
-    alert('Помилка завантаження з Gist: ' + e.message);
+    setSyncStatus('⚠️ Помилка Gist', 'err', 4500);
+    console.warn('Gist load failed:', e);
   }
 }
 
@@ -1329,7 +1383,7 @@ function importJSON(event) {
         seriesList = data;
         saveData();
         render();
-        alert('Імпорт успішно завершено!');
+        setSyncStatus('✅ Імпортовано', 'ok', 3000);
       }
     } catch { alert('Невірний формат JSON-файлу.'); }
   };
@@ -1338,6 +1392,9 @@ function importJSON(event) {
 
 updateCounts();
 render();
+if (getGistId() && getGistToken()) {
+  loadFromGist(false);
+}
 </script>
 </body>
 </html>
