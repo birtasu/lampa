@@ -570,7 +570,7 @@ function render() {
           <div class="card-body">
             <div class="card-title" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "${statusFilter}")'>${s.title}</div>
             ${genresLine ? `<div class="card-genres">${genresLine}</div>` : ''}
-            <div class="card-meta">${metaLine || s.reason || '&nbsp;'}</div>
+            <div class="card-meta">${metaLine || s.reason || '&nbsp;'}1234</div>
             <div class="card-footer">
               ${alreadyInLib
                 ? `<button disabled style="opacity:0.65; cursor:default;">✅ Вже у списку</button>`
@@ -812,9 +812,9 @@ async function searchTMDB() {
       const title = r.title || r.name;
       const isTv = r.media_type === 'tv';
       const poster = r.poster_path ? 'https://image.tmdb.org/t/p/w200' + r.poster_path : '';
-      const se = isTv && r.seasons ? ` • ${r.seasons} сез. / ${r.episodes || '?'} сер.` : '';
+      const se = isTv && r.seasons ? ` ${r.seasons} сез. / ${r.episodes || '?'} сер.` : '';
       const stMeta = isTv ? getShowStatusMeta(r.showStatus) : null;
-      const stText = stMeta ? ` • ${stMeta.label}` : '';
+      const stText = stMeta ? ` ${stMeta.label}` : '';
       const gText = (r.genres || []).slice(0, 3).join(', ');
       return `
         <div class="sr-item">
