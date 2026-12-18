@@ -637,7 +637,7 @@ async function openDetailModal(s, mode) {
   const stMeta = !isMovie ? getShowStatusMeta(s.showStatus) : null;
   const yr = s.yearRange || s.year || '';
   const se = (!isMovie && s.seasons) ? `${s.seasons} сез.${s.episodes ? ' / ' + s.episodes + ' сер.' : ''}` : '';
-  const info = [isMovie ? 'Фільм' : 'Серіал', yr, se].filter(Boolean).join(' • ');
+  const info = [isMovie ? 'Фільм' : 'Серіал', yr, se].filter(Boolean).join(`<br />`);
   const genresText = (s.genres || []).join(', ');
   const poster = s.poster ? `<img class="detail-poster" src="${s.poster}" />` : '';
 
