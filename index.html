@@ -72,7 +72,7 @@
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
       padding: 8px 10px; border-radius: 9px; font-size: 0.84rem;
     }
-    .status-select { font-weight: 600; min-width: 175px; }
+    .status-select { font-weight: 600; min-width: 185px; }
     .search-box { flex: 1; min-width: 160px; }
 
     .status-banner {
@@ -150,6 +150,11 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .card-meta { font-size: 0.71rem; color: var(--muted); line-height: 1.3; }
+    .ai-reason {
+      font-size: 0.7rem; color: #c7d2fe; background: rgba(99,102,241,0.14);
+      border-left: 2px solid var(--accent); padding: 4px 6px; border-radius: 4px;
+      margin-top: 2px; line-height: 1.3;
+    }
     .card-footer { margin-top: auto; padding-top: 6px; display: flex; flex-direction: column; gap: 4px; }
     .card-footer select { padding: 5px 6px; font-size: 0.76rem; }
     .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -204,7 +209,7 @@
       <div class="dropdown-menu" id="mainMenu">
         <div class="stats-mini" id="menuStats">Завантаження...</div>
         <div class="dropdown-divider"></div>
-        <button onclick="openSettingsModal(); closeMenu();">🔑 Налаштування TMDB API</button>
+        <button onclick="openSettingsModal(); closeMenu();">🔑 Налаштування API (TMDB + AI)</button>
         <button onclick="syncAllMetadataFromTMDB(); closeMenu();">🔄 Оновити базу</button>
         <div class="dropdown-divider"></div>
         <button onclick="exportJSON(); closeMenu();">💾 Експорт JSON</button>
@@ -223,6 +228,7 @@
       <option value="planned" id="opt-planned">⏳ В очікуванні (0)</option>
       <option value="all" id="opt-all">📋 Усі записи (0)</option>
       <option value="recommendations" id="opt-recs">✨ Рекомендації (0)</option>
+      <option value="ai" id="opt-ai">🤖 Підбірка від ШІ (0)</option>
       <option value="trending" id="opt-trending">🔥 Топ-10 зараз (10)</option>
     </select>
 
@@ -259,6 +265,13 @@
       <select id="recGenreFilter" onchange="render()">
         <option value="all">Всі жанри</option>
       </select>
+    </div>
+  </div>
+
+  <div id="aiBanner" class="status-banner" style="display:none;">
+    <div class="recs-top">
+      <div id="aiStatusText">🤖 Персональні рекомендації від Gemini AI на основі ваших переглянутих і оцінок.</div>
+      <button onclick="refreshAiRecs()" class="primary">✨ Підібрати з ШІ</button>
     </div>
   </div>
 
@@ -320,19 +333,23 @@
   <div class="modal" id="detailContent"></div>
 </div>
 
-<!-- Modal: TMDB Settings -->
+<!-- Modal: API Settings -->
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal">
-    <h2>Налаштування TMDB API</h2>
+    <h2>Налаштування API</h2>
     <p class="hint">
-      Вставте ваш безкоштовний <strong>TMDB API Key (v3)</strong>. Він зберігається локально у вашому браузері та потрібен для пошуку, постерів, років випуску, жанрів, сезонів/серій, статусу, трейлерів та живого Топ-10.
+      Ключі зберігаються локально лише у вашому браузері.
     </p>
     <div>
-      <label>TMDB API Key (v3)</label>
+      <label>TMDB API Key (v3) — для пошуку, постерів, сезонів і Топ-10</label>
       <input type="text" id="tmdbKeyInput" style="width:100%" placeholder="Наприклад: a1b2c3d4e5f6..." />
     </div>
+    <div>
+      <label>Gemini API Key (Google AI Studio) — для вкладки «🤖 Підбірка від ШІ»</label>
+      <input type="text" id="geminiKeyInput" style="width:100%" placeholder="Наприклад: AIzaSy..." />
+    </div>
     <div class="row">
-      <button onclick="saveTmdbKey()" class="primary">💾 Зберегти ключ</button>
+      <button onclick="saveApiKeys()" class="primary">💾 Зберегти ключі</button>
       <button onclick="syncAllMetadataFromTMDB()">🔄 Оновити всю базу</button>
     </div>
     <p class="hint" id="tmdbSyncMsg"></p>
@@ -345,7 +362,9 @@
 <script>
 const STORAGE_KEY = 'kinotracker_data_v3';
 const TMDB_KEY_STORAGE = 'kinotracker_tmdb_key';
+const GEMINI_KEY_STORAGE = 'kinotracker_gemini_key';
 const RECS_CACHE_KEY = 'kinotracker_recs_cache_v6';
+const AI_CACHE_KEY = 'kinotracker_ai_cache_v1';
 const TRENDING_CACHE_KEY = 'kinotracker_trending_cache_v1';
 
 const DEFAULT_SERIES = [
@@ -386,6 +405,7 @@ const DEFAULT_SERIES = [
 
 let seriesList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_SERIES;
 let recsCache = JSON.parse(localStorage.getItem(RECS_CACHE_KEY)) || { date: null, items: [] };
+let aiCache = JSON.parse(localStorage.getItem(AI_CACHE_KEY)) || { date: null, items: [] };
 let trendingCache = JSON.parse(localStorage.getItem(TRENDING_CACHE_KEY)) || { date: null, items: [] };
 let lastSearchEnriched = [];
 
@@ -395,6 +415,9 @@ function saveData() {
 }
 function getTmdbKey() {
   return localStorage.getItem(TMDB_KEY_STORAGE) || '';
+}
+function getGeminiKey() {
+  return localStorage.getItem(GEMINI_KEY_STORAGE) || '';
 }
 function toggleMenu(e) {
   e.stopPropagation();
@@ -457,6 +480,7 @@ function updateCounts() {
   document.getElementById('opt-planned').textContent = `⏳ В очікуванні (${planned.length})`;
   document.getElementById('opt-all').textContent = `📋 Усі записи (${seriesList.length})`;
   document.getElementById('opt-recs').textContent = `✨ Рекомендації (${(recsCache.items || []).length})`;
+  document.getElementById('opt-ai').textContent = `🤖 Підбірка від ШІ (${(aiCache.items || []).length})`;
   document.getElementById('opt-trending').textContent = `🔥 Топ-10 зараз (${(trendingCache.items || []).length || 10})`;
 
   const rated = seriesList.filter(s => s.userRating != null);
@@ -468,8 +492,10 @@ function updateCounts() {
 function onStatusFilterChange() {
   const val = document.getElementById('statusFilter').value;
   document.getElementById('recsBanner').style.display = val === 'recommendations' ? 'flex' : 'none';
+  document.getElementById('aiBanner').style.display = val === 'ai' ? 'flex' : 'none';
   document.getElementById('trendingBanner').style.display = val === 'trending' ? 'flex' : 'none';
   if (val === 'recommendations') checkDailyRecs();
+  if (val === 'ai') checkDailyAi();
   if (val === 'trending') checkDailyTrending();
   render();
 }
@@ -496,6 +522,8 @@ function render() {
   let items;
   if (statusFilter === 'recommendations') {
     items = [...(recsCache.items || [])];
+  } else if (statusFilter === 'ai') {
+    items = [...(aiCache.items || [])];
   } else if (statusFilter === 'trending') {
     items = [...(trendingCache.items || [])];
   } else if (statusFilter === 'all') {
@@ -518,10 +546,11 @@ function render() {
       (s.title && s.title.toLowerCase().includes(query)) ||
       (s.origTitle && s.origTitle.toLowerCase().includes(query)) ||
       (s.desc && s.desc.toLowerCase().includes(query)) ||
+      (s.reason && s.reason.toLowerCase().includes(query)) ||
       ((s.genres || []).join(' ').toLowerCase().includes(query))
     );
   }
-  if (statusFilter !== 'recommendations' && statusFilter !== 'trending') {
+  if (statusFilter !== 'recommendations' && statusFilter !== 'ai' && statusFilter !== 'trending') {
     items.sort((a, b) => {
       if (sortBy === 'userRating') return (b.userRating || 0) - (a.userRating || 0);
       if (sortBy === 'imdb') return (b.imdb || 0) - (a.imdb || 0);
@@ -534,6 +563,8 @@ function render() {
     let emptyMsg = 'Нічого не знайдено.';
     if (statusFilter === 'recommendations') {
       emptyMsg = getTmdbKey() ? 'За вибраними фільтрами нічого не знайдено або натисніть «Оновити».' : 'Додайте ключ TMDB API у ⚙️ Меню.';
+    } else if (statusFilter === 'ai') {
+      emptyMsg = (getGeminiKey() && getTmdbKey()) ? 'Натисніть «✨ Підібрати з ШІ», щоб отримати персональну підбірку.' : 'Додайте TMDB та Gemini API ключі у ⚙️ Меню.';
     } else if (statusFilter === 'trending') {
       emptyMsg = getTmdbKey() ? 'Натисніть «Оновити», щоб завантажити Топ-10 із TMDB.' : 'Додайте ключ TMDB API у ⚙️ Меню.';
     }
@@ -553,10 +584,12 @@ function render() {
       ? `<img src="${s.poster}" alt="${s.title}" loading="lazy" />`
       : `<div class="poster-fallback"><div class="title-art">${s.title}</div></div>`;
 
-    if (statusFilter === 'recommendations' || statusFilter === 'trending') {
-      const topRightBadge = statusFilter === 'trending'
-        ? `<div class="badge-tr">#${idx + 1}</div>`
-        : (s.matchCount ? `<div class="badge-tr">Збігів: ${s.matchCount}</div>` : '');
+    if (statusFilter === 'recommendations' || statusFilter === 'ai' || statusFilter === 'trending') {
+      let topRightBadge = '';
+      if (statusFilter === 'trending') topRightBadge = `<div class="badge-tr">#${idx + 1}</div>`;
+      else if (statusFilter === 'ai') topRightBadge = `<div class="badge-tr">AI</div>`;
+      else if (s.matchCount) topRightBadge = `<div class="badge-tr">Збігів: ${s.matchCount}</div>`;
+
       const alreadyInLib = seriesList.some(x => x.tmdbId === s.tmdbId && s.tmdbId);
       return `
         <div class="card">
@@ -570,7 +603,8 @@ function render() {
           <div class="card-body">
             <div class="card-title" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "${statusFilter}")'>${s.title}</div>
             ${genresLine ? `<div class="card-genres">${genresLine}</div>` : ''}
-            <div class="card-meta">${metaLine || s.reason || '&nbsp;'}</div>
+            <div class="card-meta">${metaLine || '&nbsp;'}</div>
+            ${(statusFilter === 'ai' && s.reason) ? `<div class="ai-reason">${s.reason}</div>` : ''}
             <div class="card-footer">
               ${alreadyInLib
                 ? `<button disabled style="opacity:0.65; cursor:default;">✅ Вже у списку</button>`
@@ -663,14 +697,15 @@ async function openDetailModal(s, mode) {
       ${poster}
       <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:5px;">
         <h2>${s.title} ${s.imdb ? '★ ' + Number(s.imdb).toFixed(1) : ''}</h2>
-		<div class="card-meta">${s.origTitle || ''}</div>
-        ${genresText ? `<div class="card-genres" style="white-space:normal;">${genresText}</div>` : ''}        
+        <div class="card-meta">${s.origTitle || ''}</div>
+        ${genresText ? `<div class="card-genres" style="white-space:normal;">${genresText}</div>` : ''}
         <div class="card-meta"><b>${info}</b></div>
         ${stMeta ? `<span class="status-chip ${stMeta.cls}">${stMeta.label}</span>` : ''}
         <div id="trailerArea"></div>
         ${actionHtml}
       </div>
     </div>
+    ${s.reason && mode === 'ai' ? `<div class="ai-reason" style="font-size:0.8rem;">🤖 ${s.reason}</div>` : ''}
     <p class="detail-desc">${s.desc || 'Опис відсутній.'}</p>
     <div class="row" style="justify-content:flex-end;">
       <button onclick="document.getElementById('detailModal').classList.remove('open')">Закрити</button>
@@ -732,6 +767,9 @@ function addFromRecOrTrending(item, source) {
   if (source === 'recommendations') {
     recsCache.items = recsCache.items.filter(x => x.tmdbId !== item.tmdbId);
     localStorage.setItem(RECS_CACHE_KEY, JSON.stringify(recsCache));
+  } else if (source === 'ai') {
+    aiCache.items = aiCache.items.filter(x => x.tmdbId !== item.tmdbId);
+    localStorage.setItem(AI_CACHE_KEY, JSON.stringify(aiCache));
   }
   saveData();
   render();
@@ -743,6 +781,7 @@ function openAddModal() {
 }
 function openSettingsModal() {
   document.getElementById('tmdbKeyInput').value = getTmdbKey();
+  document.getElementById('geminiKeyInput').value = getGeminiKey();
   document.getElementById('tmdbSyncMsg').textContent = '';
   document.getElementById('settingsModal').classList.add('open');
 }
@@ -750,10 +789,12 @@ function closeModals() {
   document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
 }
 
-function saveTmdbKey() {
-  const key = document.getElementById('tmdbKeyInput').value.trim();
-  localStorage.setItem(TMDB_KEY_STORAGE, key);
-  document.getElementById('tmdbSyncMsg').textContent = key ? 'Ключ збережено!' : 'Ключ видалено.';
+function saveApiKeys() {
+  const tKey = document.getElementById('tmdbKeyInput').value.trim();
+  const gKey = document.getElementById('geminiKeyInput').value.trim();
+  localStorage.setItem(TMDB_KEY_STORAGE, tKey);
+  localStorage.setItem(GEMINI_KEY_STORAGE, gKey);
+  document.getElementById('tmdbSyncMsg').textContent = 'Ключі збережено!';
 }
 
 async function tmdbFetch(path, params = {}) {
@@ -812,9 +853,9 @@ async function searchTMDB() {
       const title = r.title || r.name;
       const isTv = r.media_type === 'tv';
       const poster = r.poster_path ? 'https://image.tmdb.org/t/p/w200' + r.poster_path : '';
-      const se = isTv && r.seasons ? ` ${r.seasons} сез. / ${r.episodes || '?'} сер.` : '';
+      const se = isTv && r.seasons ? `${r.seasons} сез. / ${r.episodes || '?'} сер.` : '';
       const stMeta = isTv ? getShowStatusMeta(r.showStatus) : null;
-      const stText = stMeta ? ` ${stMeta.label}` : '';
+      const stText = stMeta ? stMeta.label : '';
       const gText = (r.genres || []).slice(0, 3).join(', ');
       return `
         <div class="sr-item">
@@ -824,8 +865,8 @@ async function searchTMDB() {
               <div class="sr-title">${title} ★ ${(r.vote_average || 0).toFixed(1)}</div>
               ${gText ? `<div class="sr-genres">${gText}</div>` : ''}
               <div class="sr-meta">${isTv ? 'Серіал' : 'Фільм'}${r.yearRange ? ' • ' + r.yearRange : ''}</div>
-			  <div class="sr-meta">${se}</div>
-			  <div class="sr-meta">${stText}</div>
+              ${se ? `<div class="sr-meta">${se}</div>` : ''}
+              ${stText ? `<div class="sr-meta">${stText}</div>` : ''}
             </div>
           </div>
           <button class="primary" onclick='addFromSearch(${r.id}, "${r.media_type}")'>➕</button>
@@ -938,13 +979,11 @@ async function refreshRecommendations() {
   if (!getTmdbKey()) { openSettingsModal(); return; }
   txt.textContent = 'Аналізую ваші оцінки (≥ 8 та антипатії ≤ 6) і ротую донорів...';
   try {
-    // 1. Щоденна ротація всіх серіалів із рейтингом >= 8 (спочатку найвищі оцінки, потім випадкова перетасовка)
     const allFavs = seriesList.filter(s => s.status === 'watched' && (s.userRating || 0) >= 8 && s.tmdbId);
     const shuffledFavs = [...allFavs].sort(() => Math.random() - 0.5);
     shuffledFavs.sort((a, b) => (b.userRating || 0) - (a.userRating || 0) + (Math.random() - 0.5) * 1.5);
     const favorites = shuffledFavs.slice(0, 6);
 
-    // 2. Антипатії: серіали з оцінкою <= 6
     const disliked = seriesList.filter(s => s.userRating != null && s.userRating <= 6 && s.tmdbId).slice(0, 5);
     const dislikedRecIds = new Set();
     for (const bad of disliked) {
@@ -1001,6 +1040,94 @@ async function refreshRecommendations() {
     render();
   } catch (e) {
     txt.textContent = 'Помилка: ' + e.message;
+  }
+}
+
+function checkDailyAi() {
+  const txt = document.getElementById('aiStatusText');
+  if (!getGeminiKey() || !getTmdbKey()) {
+    txt.textContent = 'Додайте TMDB та Gemini API ключі у ⚙️ Меню.';
+    return;
+  }
+  if (aiCache.date === getTodayStr() && aiCache.items.length > 0) {
+    txt.textContent = `🤖 Підбірка від Gemini AI (оновлено: ${aiCache.date}).`;
+  }
+}
+
+async function refreshAiRecs() {
+  const txt = document.getElementById('aiStatusText');
+  const gKey = getGeminiKey();
+  if (!gKey || !getTmdbKey()) { openSettingsModal(); return; }
+
+  txt.textContent = '🤖 Gemini аналізує ваші оцінки та шукає ідеальні збіги...';
+  try {
+    const favorites = seriesList
+      .filter(s => s.userRating != null && s.userRating >= 8)
+      .map(s => `${s.origTitle || s.title} (${s.userRating}/10)`);
+    const disliked = seriesList
+      .filter(s => s.userRating != null && s.userRating <= 6)
+      .map(s => `${s.origTitle || s.title} (${s.userRating}/10)`);
+    const excludeAll = seriesList.map(s => s.origTitle || s.title).join(', ');
+
+    const prompt = `Ти кіноексперт. Підбери рівно 10 серіалів або фільмів на основі смаку користувача.
+Улюблені (оцінка 8-10): ${favorites.join(', ')}.
+Не дуже сподобались (оцінка <= 6): ${disliked.join(', ') || 'немає'}.
+СУВОРО ВИКЛЮЧИ все, що вже є у цьому списку: ${excludeAll}.
+Поверни ТІЛЬКИ валідний JSON-масив без markdown-блоків у форматі:
+[{"title":"Original English Title","type":"tv","reason":"Коротке речення українською чому це зайде"}]
+Для фільмів став "type":"movie", для серіалів "type":"tv".`;
+
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(gKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json' }
+      })
+    });
+    if (!res.ok) throw new Error('Помилка Gemini API: ' + res.status);
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+    const suggestions = JSON.parse(rawText);
+
+    const existingIds = new Set(seriesList.map(s => s.tmdbId).filter(Boolean));
+    const enriched = [];
+
+    for (const sug of suggestions) {
+      try {
+        const mType = sug.type === 'movie' ? 'movie' : 'tv';
+        const searchData = await tmdbFetch(`/search/${mType}`, { query: sug.title });
+        const hit = (searchData.results || [])[0];
+        if (!hit || existingIds.has(hit.id)) continue;
+
+        const d = await tmdbFetch(`/${mType}/${hit.id}`);
+        enriched.push({
+          tmdbId: hit.id,
+          mediaType: mType,
+          title: d.title || d.name,
+          origTitle: d.original_title || d.original_name || sug.title,
+          imdb: d.vote_average || null,
+          genres: (d.genres || []).map(g => g.name),
+          yearRange: mType === 'tv'
+            ? formatYearRange('tv', d.first_air_date, d.last_air_date, d.status)
+            : formatYearRange('movie', d.release_date),
+          seasons: mType === 'tv' ? d.number_of_seasons : null,
+          episodes: mType === 'tv' ? d.number_of_episodes : null,
+          showStatus: mType === 'tv' ? d.status : null,
+          poster: d.poster_path ? 'https://image.tmdb.org/t/p/w500' + d.poster_path : null,
+          desc: d.overview || '',
+          reason: sug.reason || ''
+        });
+      } catch (e) { console.warn('TMDB enrich failed for AI pick:', sug.title, e); }
+    }
+
+    aiCache = { date: getTodayStr(), items: enriched };
+    localStorage.setItem(AI_CACHE_KEY, JSON.stringify(aiCache));
+    updateCounts();
+    txt.textContent = `🤖 Підбірка від Gemini AI (оновлено: ${aiCache.date}, знайдено: ${enriched.length}).`;
+    render();
+  } catch (e) {
+    txt.textContent = 'Помилка ШІ: ' + e.message;
   }
 }
 
