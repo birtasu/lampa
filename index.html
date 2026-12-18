@@ -547,7 +547,7 @@ function render() {
     const stMeta = !isMovie ? getShowStatusMeta(s.showStatus) : null;
     const yr = s.yearRange || s.year || '';
     const se = (!isMovie && s.seasons) ? `${s.seasons} сез.${s.episodes ? ' / ' + s.episodes + ' сер.' : ''}` : '';
-    const metaLine = [yr, se].filter(Boolean).join(' • ');
+    const metaLine = [yr, se].filter(Boolean).join(`<br />`);
     const genresLine = (s.genres || []).slice(0, 2).join(', ');
     const posterHtml = s.poster
       ? `<img src="${s.poster}" alt="${s.title}" loading="lazy" />`
@@ -570,7 +570,7 @@ function render() {
           <div class="card-body">
             <div class="card-title" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "${statusFilter}")'>${s.title}</div>
             ${genresLine ? `<div class="card-genres">${genresLine}</div>` : ''}
-            <div class="card-meta">${metaLine || s.reason || '&nbsp;'}1234</div>
+            <div class="card-meta">${metaLine || s.reason || '&nbsp;'}</div>
             <div class="card-footer">
               ${alreadyInLib
                 ? `<button disabled style="opacity:0.65; cursor:default;">✅ Вже у списку</button>`
