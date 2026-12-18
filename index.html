@@ -477,11 +477,11 @@ function updateCounts() {
   const planned = seriesList.filter(s => s.status === 'planned');
   document.getElementById('opt-watched').textContent = `✅ Переглянуто (${watched.length})`;
   document.getElementById('opt-watching').textContent = `▶️ Дивлюсь зараз (${watching.length})`;
-  document.getElementById('opt-planned').textContent = `⏳ В очікуванні (${planned.length})`;
-  document.getElementById('opt-all').textContent = `📋 Усі записи (${seriesList.length})`;
-  document.getElementById('opt-recs').textContent = `✨ Рекомендації (${(recsCache.items || []).length})`;
+  document.getElementById('opt-planned').textContent = `⏳ Буду дивитись (${planned.length})`;
+  document.getElementById('opt-all').textContent = `📋 Усе відмічене (${seriesList.length})`;
+  document.getElementById('opt-recs').textContent = `✨ Рекомендації TMDB (${(recsCache.items || []).length})`;
   document.getElementById('opt-ai').textContent = `🤖 Підбірка від ШІ (${(aiCache.items || []).length})`;
-  document.getElementById('opt-trending').textContent = `🔥 Топ-10 зараз (${(trendingCache.items || []).length || 10})`;
+  document.getElementById('opt-trending').textContent = `🔥 Топ-10 TMDB зараз (${(trendingCache.items || []).length || 10})`;
 
   const rated = seriesList.filter(s => s.userRating != null);
   const avg = rated.length ? (rated.reduce((a, b) => a + b.userRating, 0) / rated.length).toFixed(1) : '—';
