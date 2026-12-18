@@ -1077,7 +1077,7 @@ async function refreshAiRecs() {
 [{"title":"Original English Title","type":"tv","reason":"Коротке речення українською чому це зайде"}]
 Для фільмів став "type":"movie", для серіалів "type":"tv".`;
 
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(gKey)}`, {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(gKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
