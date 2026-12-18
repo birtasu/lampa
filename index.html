@@ -1085,7 +1085,11 @@ async function refreshAiRecs() {
         generationConfig: { responseMimeType: 'application/json' }
       })
     });
-    if (!res.ok) throw new Error('Помилка Gemini API: ' + res.status);
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const errMsg = errData?.error?.message || res.status;
+      throw new Error('Помилка Gemini API: ' + errMsg);
+    }
     const data = await res.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
     const suggestions = JSON.parse(rawText);
