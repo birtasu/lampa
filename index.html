@@ -1077,20 +1077,53 @@ async function refreshAiRecs() {
 [{"title":"Original English Title","type":"tv","reason":"Коротке речення українською чому це зайде"}]
 Для фільмів став "type":"movie", для серіалів "type":"tv".`;
 
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(gKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json' }
-      })
-    });
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      const errMsg = errData?.error?.message || res.status;
-      throw new Error('Помилка Gemini API: ' + errMsg);
+    const models = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-2.0-flash',
+      'gemini-2.0-flash-lite',
+      'gemini-2.5-flash'
+    ];
+
+    let data = null;
+    let usedModel = '';
+    let lastError = '';
+
+    for (const model of models) {
+      txt.textContent = `🤖 Запитую ${model}...`;
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(gKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          }
+        );
+
+        if (res.ok) {
+          data = await res.json();
+          usedModel = model;
+          break;
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          lastError = errData?.error?.message || `HTTP ${res.status}`;
+          console.warn(`Модель ${model} недоступна:`, lastError);
+        }
+      } catch (err) {
+        lastError = err.message;
+        console.warn(`Помилка запиту до ${model}:`, lastError);
+      }
     }
-    const data = await res.json();
+
+    if (!data) {
+      throw new Error('Жодна модель зараз не відповіла. Остання помилка: ' + lastError);
+    }
+
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
     const suggestions = JSON.parse(rawText);
 
@@ -1127,8 +1160,8 @@ async function refreshAiRecs() {
 
     aiCache = { date: getTodayStr(), items: enriched };
     localStorage.setItem(AI_CACHE_KEY, JSON.stringify(aiCache));
-    updateCounts();
-    txt.textContent = `🤖 Підбірка від Gemini AI (оновлено: ${aiCache.date}, знайдено: ${enriched.length}).`;
+    updateCounts();   
+    txt.textContent = `🤖 Підбірка від ${usedModel} (оновлено: ${aiCache.date}, знайдено: ${enriched.length}).`;
     render();
   } catch (e) {
     txt.textContent = 'Помилка ШІ: ' + e.message;
