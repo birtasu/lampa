@@ -68,7 +68,7 @@
     .toolbar {
       display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center;
     }
-    select, input[type="number"], input[type="text"], textarea {
+    select, input[type="number"], input[type="text"], input[type="password"], textarea {
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
       padding: 8px 10px; border-radius: 9px; font-size: 0.84rem;
     }
@@ -209,8 +209,11 @@
       <div class="dropdown-menu" id="mainMenu">
         <div class="stats-mini" id="menuStats">Завантаження...</div>
         <div class="dropdown-divider"></div>
-        <button onclick="openSettingsModal(); closeMenu();">🔑 Налаштування API (TMDB + AI)</button>
+        <button onclick="openSettingsModal(); closeMenu();">🔑 Налаштування API (TMDB + AI + Gist)</button>
         <button onclick="syncAllMetadataFromTMDB(); closeMenu();">🔄 Оновити базу</button>
+        <div class="dropdown-divider"></div>
+        <button onclick="saveToGist(); closeMenu();">☁️ Зберегти в Gist</button>
+        <button onclick="loadFromGist(); closeMenu();">⬇️ Завантажити з Gist</button>
         <div class="dropdown-divider"></div>
         <button onclick="exportJSON(); closeMenu();">💾 Експорт JSON</button>
         <button onclick="document.getElementById('importFile').click(); closeMenu();">📂 Імпорт JSON</button>
@@ -225,11 +228,11 @@
     <select id="statusFilter" class="status-select" onchange="onStatusFilterChange()">
       <option value="watched" id="opt-watched">✅ Переглянуто (0)</option>
       <option value="watching" id="opt-watching">▶️ Дивлюсь зараз (0)</option>
-      <option value="planned" id="opt-planned">⏳ Буду дивитись (0)</option>
-      <option value="all" id="opt-all">📋 Усе відмічене (0)</option>
-      <option value="recommendations" id="opt-recs">✨ Рекомендації TMDB (0)</option>
+      <option value="planned" id="opt-planned">⏳ В очікуванні (0)</option>
+      <option value="all" id="opt-all">📋 Усі записи (0)</option>
+      <option value="recommendations" id="opt-recs">✨ Рекомендації (0)</option>
       <option value="ai" id="opt-ai">🤖 Підбірка від ШІ (0)</option>
-      <option value="trending" id="opt-trending">🔥 Топ-10 TMDB зараз (10)</option>
+      <option value="trending" id="opt-trending">🔥 Топ-10 зараз (10)</option>
     </select>
 
     <select id="typeFilter" onchange="render()">
@@ -348,6 +351,14 @@
       <label>Gemini API Key (Google AI Studio) — для вкладки «🤖 Підбірка від ШІ»</label>
       <input type="text" id="geminiKeyInput" style="width:100%" placeholder="Наприклад: AIzaSy..." />
     </div>
+    <div>
+      <label>GitHub Gist ID — для хмарної синхронізації</label>
+      <input type="text" id="gistIdInput" style="width:100%" placeholder="Наприклад: a1b2c3d4e5f6..." />
+    </div>
+    <div>
+      <label>GitHub Token (право gist)</label>
+      <input type="password" id="gistTokenInput" style="width:100%" placeholder="ghp_..." />
+    </div>
     <div class="row">
       <button onclick="saveApiKeys()" class="primary">💾 Зберегти ключі</button>
       <button onclick="syncAllMetadataFromTMDB()">🔄 Оновити всю базу</button>
@@ -363,6 +374,8 @@
 const STORAGE_KEY = 'kinotracker_data_v3';
 const TMDB_KEY_STORAGE = 'kinotracker_tmdb_key';
 const GEMINI_KEY_STORAGE = 'kinotracker_gemini_key';
+const GIST_ID_STORAGE = 'kinotracker_gist_id';
+const GIST_TOKEN_STORAGE = 'kinotracker_gist_token';
 const RECS_CACHE_KEY = 'kinotracker_recs_cache_v6';
 const AI_CACHE_KEY = 'kinotracker_ai_cache_v1';
 const TRENDING_CACHE_KEY = 'kinotracker_trending_cache_v1';
@@ -418,6 +431,12 @@ function getTmdbKey() {
 }
 function getGeminiKey() {
   return localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+}
+function getGistId() {
+  return localStorage.getItem(GIST_ID_STORAGE) || '';
+}
+function getGistToken() {
+  return localStorage.getItem(GIST_TOKEN_STORAGE) || '';
 }
 function toggleMenu(e) {
   e.stopPropagation();
@@ -477,11 +496,11 @@ function updateCounts() {
   const planned = seriesList.filter(s => s.status === 'planned');
   document.getElementById('opt-watched').textContent = `✅ Переглянуто (${watched.length})`;
   document.getElementById('opt-watching').textContent = `▶️ Дивлюсь зараз (${watching.length})`;
-  document.getElementById('opt-planned').textContent = `⏳ Буду дивитись (${planned.length})`;
-  document.getElementById('opt-all').textContent = `📋 Усе відмічене (${seriesList.length})`;
-  document.getElementById('opt-recs').textContent = `✨ Рекомендації TMDB (${(recsCache.items || []).length})`;
+  document.getElementById('opt-planned').textContent = `⏳ В очікуванні (${planned.length})`;
+  document.getElementById('opt-all').textContent = `📋 Усі записи (${seriesList.length})`;
+  document.getElementById('opt-recs').textContent = `✨ Рекомендації (${(recsCache.items || []).length})`;
   document.getElementById('opt-ai').textContent = `🤖 Підбірка від ШІ (${(aiCache.items || []).length})`;
-  document.getElementById('opt-trending').textContent = `🔥 Топ-10 TMDB зараз (${(trendingCache.items || []).length || 10})`;
+  document.getElementById('opt-trending').textContent = `🔥 Топ-10 зараз (${(trendingCache.items || []).length || 10})`;
 
   const rated = seriesList.filter(s => s.userRating != null);
   const avg = rated.length ? (rated.reduce((a, b) => a + b.userRating, 0) / rated.length).toFixed(1) : '—';
@@ -782,6 +801,8 @@ function openAddModal() {
 function openSettingsModal() {
   document.getElementById('tmdbKeyInput').value = getTmdbKey();
   document.getElementById('geminiKeyInput').value = getGeminiKey();
+  document.getElementById('gistIdInput').value = getGistId();
+  document.getElementById('gistTokenInput').value = getGistToken();
   document.getElementById('tmdbSyncMsg').textContent = '';
   document.getElementById('settingsModal').classList.add('open');
 }
@@ -790,11 +811,11 @@ function closeModals() {
 }
 
 function saveApiKeys() {
-  const tKey = document.getElementById('tmdbKeyInput').value.trim();
-  const gKey = document.getElementById('geminiKeyInput').value.trim();
-  localStorage.setItem(TMDB_KEY_STORAGE, tKey);
-  localStorage.setItem(GEMINI_KEY_STORAGE, gKey);
-  document.getElementById('tmdbSyncMsg').textContent = 'Ключі збережено!';
+  localStorage.setItem(TMDB_KEY_STORAGE, document.getElementById('tmdbKeyInput').value.trim());
+  localStorage.setItem(GEMINI_KEY_STORAGE, document.getElementById('geminiKeyInput').value.trim());
+  localStorage.setItem(GIST_ID_STORAGE, document.getElementById('gistIdInput').value.trim());
+  localStorage.setItem(GIST_TOKEN_STORAGE, document.getElementById('gistTokenInput').value.trim());
+  document.getElementById('tmdbSyncMsg').textContent = 'Усі ключі та налаштування збережено!';
 }
 
 async function tmdbFetch(path, params = {}) {
@@ -1160,7 +1181,7 @@ async function refreshAiRecs() {
 
     aiCache = { date: getTodayStr(), items: enriched };
     localStorage.setItem(AI_CACHE_KEY, JSON.stringify(aiCache));
-    updateCounts();   
+    updateCounts();
     txt.textContent = `🤖 Підбірка від ${usedModel} (оновлено: ${aiCache.date}, знайдено: ${enriched.length}).`;
     render();
   } catch (e) {
@@ -1229,6 +1250,63 @@ async function refreshTrending() {
     render();
   } catch (e) {
     txt.textContent = 'Помилка: ' + e.message;
+  }
+}
+
+async function saveToGist() {
+  const gistId = getGistId();
+  const token = getGistToken();
+  if (!gistId || !token) { openSettingsModal(); return; }
+
+  try {
+    const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `token ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        files: {
+          'kinotracker.json': {
+            content: JSON.stringify(seriesList, null, 2)
+          }
+        }
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    alert('☁️ Базу успішно збережено в GitHub Gist!');
+  } catch (e) {
+    alert('Помилка збереження в Gist: ' + e.message);
+  }
+}
+
+async function loadFromGist() {
+  const gistId = getGistId();
+  const token = getGistToken();
+  if (!gistId || !token) { openSettingsModal(); return; }
+
+  try {
+    const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+      headers: {
+        'Authorization': `token ${token}`,
+        'Accept': 'application/vnd.github+json'
+      }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const file = data.files && data.files['kinotracker.json'];
+    if (!file || !file.content) throw new Error('Файл kinotracker.json не знайдено у Gist');
+
+    const parsed = JSON.parse(file.content);
+    if (!Array.isArray(parsed)) throw new Error('Невірний формат даних у Gist');
+
+    seriesList = parsed;
+    saveData();
+    render();
+    alert(`⬇️ Завантажено ${seriesList.length} записів із GitHub Gist!`);
+  } catch (e) {
+    alert('Помилка завантаження з Gist: ' + e.message);
   }
 }
 
