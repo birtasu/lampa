@@ -547,7 +547,7 @@ function render() {
     const stMeta = !isMovie ? getShowStatusMeta(s.showStatus) : null;
     const yr = s.yearRange || s.year || '';
     const se = (!isMovie && s.seasons) ? `${s.seasons} сез.${s.episodes ? ' / ' + s.episodes + ' сер.' : ''}` : '';
-    const metaLine = [yr, se].filter(Boolean).join(`<br />`);
+    const metaLine = [se, yr].filter(Boolean).join(`<br />`);
     const genresLine = (s.genres || []).slice(0, 2).join(', ');
     const posterHtml = s.poster
       ? `<img src="${s.poster}" alt="${s.title}" loading="lazy" />`
@@ -637,7 +637,7 @@ async function openDetailModal(s, mode) {
   const stMeta = !isMovie ? getShowStatusMeta(s.showStatus) : null;
   const yr = s.yearRange || s.year || '';
   const se = (!isMovie && s.seasons) ? `${s.seasons} сез.${s.episodes ? ' / ' + s.episodes + ' сер.' : ''}` : '';
-  const info = [isMovie ? 'Фільм' : 'Серіал', yr, se].filter(Boolean).join(`<br />`);
+  const info = [isMovie ? 'Фільм' : 'Серіал', se, yr].filter(Boolean).join(`<br />`);
   const genresText = (s.genres || []).join(', ');
   const poster = s.poster ? `<img class="detail-poster" src="${s.poster}" />` : '';
 
@@ -662,10 +662,10 @@ async function openDetailModal(s, mode) {
     <div class="detail-header">
       ${poster}
       <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:5px;">
-        <h2>${s.title}</h2>
+        <h2>${s.title} ${s.imdb ? '★ ' + Number(s.imdb).toFixed(1) : ''}</h2>
         ${genresText ? `<div class="card-genres" style="white-space:normal;">${genresText}</div>` : ''}
         <div class="card-meta">${s.origTitle || ''}</div>
-        <div class="card-meta"><b>${info}</b> ${s.imdb ? '• ★ ' + Number(s.imdb).toFixed(1) : ''}</div>
+        <div class="card-meta"><b>${info}</b></div>
         ${stMeta ? `<span class="status-chip ${stMeta.cls}">${stMeta.label}</span>` : ''}
         <div id="trailerArea"></div>
         ${actionHtml}
