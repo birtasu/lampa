@@ -59,6 +59,7 @@
     button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.primary:hover, .btn.primary:hover { background: var(--accent-hover); }
     button.danger { color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+    button.ghost { padding: 5px 8px; font-size: 0.74rem; color: var(--muted); }
     .btn.youtube { background: #dc2626; border-color: #dc2626; color: #fff; }
     .btn.youtube:hover { background: #b91c1c; }
 
@@ -86,7 +87,7 @@
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
       padding: 8px 10px; border-radius: 9px; font-size: 0.84rem;
     }
-    .status-select { font-weight: 600; min-width: 185px; }
+    .status-select { font-weight: 600; min-width: 195px; }
     .search-box { flex: 1; min-width: 160px; }
 
     .status-banner {
@@ -171,6 +172,7 @@
     }
     .card-footer { margin-top: auto; padding-top: 6px; display: flex; flex-direction: column; gap: 4px; }
     .card-footer select { padding: 5px 6px; font-size: 0.76rem; }
+    .card-footer button { justify-content: center; }
     .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
     .modal-backdrop {
@@ -210,6 +212,15 @@
     .detail-header { display: flex; gap: 14px; }
     .detail-poster { width: 105px; height: 158px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: #10141d; }
     .detail-desc { font-size: 0.85rem; line-height: 1.5; color: #cbd5e1; }
+    .similar-box {
+      background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-size: 0.8rem; color: #cbd5e1; display: flex; flex-direction: column; gap: 6px;
+    }
+    .similar-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .similar-tag {
+      background: rgba(99, 102, 241, 0.16); border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #e0e7ff; padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -246,6 +257,8 @@
       <option value="watched" id="opt-watched">✅ Переглянуто (0)</option>
       <option value="watching" id="opt-watching">▶️ Дивлюсь зараз (0)</option>
       <option value="planned" id="opt-planned">⏳ В очікуванні (0)</option>
+      <option value="dropped" id="opt-dropped">🚫 Кинуто (0)</option>
+      <option value="hidden" id="opt-hidden">🙈 Приховане (0)</option>
       <option value="all" id="opt-all">📋 Усі записи (0)</option>
       <option value="recommendations" id="opt-recs">✨ Рекомендації (0)</option>
       <option value="ai" id="opt-ai">🤖 Підбірка від ШІ (0)</option>
@@ -270,7 +283,7 @@
 
   <div id="recsBanner" class="status-banner" style="display:none;">
     <div class="recs-top">
-      <div id="recsStatusText">Оновлюється раз на день на основі ваших оцінок (≥ 8) та антипатій (≤ 6).</div>
+      <div id="recsStatusText">Оновлюється раз на день на основі ваших оцінок (≥ 8) та антипатій (≤ 6 / кинуто).</div>
       <button onclick="refreshRecommendations(true)" class="primary">🔄 Оновити</button>
     </div>
     <div class="recs-filters">
@@ -318,6 +331,8 @@
         <option value="planned">Додати в: ⏳ В очікуванні</option>
         <option value="watching">Додати в: ▶️ Дивлюсь зараз</option>
         <option value="watched">Додати в: ✅ Переглянуто</option>
+        <option value="dropped">Додати в: 🚫 Кинуто</option>
+        <option value="hidden">Додати в: 🙈 Приховане</option>
       </select>
     </div>
     <div id="tmdbSearchStatus" class="hint">Введіть назву для живого пошуку. Натисніть на знайдений запис, щоб подивитись опис і трейлер.</div>
@@ -397,41 +412,7 @@ const RECS_CACHE_KEY = 'kinotracker_recs_cache_v6';
 const AI_CACHE_KEY = 'kinotracker_ai_cache_v1';
 const TRENDING_CACHE_KEY = 'kinotracker_trending_cache_v1';
 
-const DEFAULT_SERIES = [
-  { id: "custom_1797529196325", title: "Король Талси", origTitle: "Tulsa King", status: "watched", mediaType: "tv", imdb: 8.317, userRating: 7.5, tmdbId: 153312, poster: "https://image.tmdb.org/t/p/w500/11Zu9w5heCOhzNIjQVjAnpiVa9W.jpg", desc: "Історія італійського мафіозі Двайта «Генерала» Манфреді, якого після тривалого ув’язнення відправляють у Талсу, штат Оклахома." },
-  { id: "tmdb_60948", tmdbId: 60948, title: "12 мавп", origTitle: "12 Monkeys", status: "watched", mediaType: "tv", imdb: 7.431, userRating: 9, poster: "https://image.tmdb.org/t/p/w500/4wP5LNYAbbT3ugXHfAym4m5Wnpg.jpg", desc: "Мандрівник у часі Джеймс Коул переміщається з 2043 року, щоб зупинити смертельний вірус." },
-  { id: "tmdb_80752", tmdbId: 80752, title: "Сліпота", origTitle: "See", status: "watched", mediaType: "tv", imdb: 8.079, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/4sItNth75QIQfFo8W2YMYzKKBOK.jpg", desc: "У далекому майбутньому людська раса втратила зір, аж поки не народжуються близнюки, здатні бачити." },
-  { id: "tmdb_68507", tmdbId: 68507, title: "Темні матерії", origTitle: "His Dark Materials", status: "watched", mediaType: "tv", imdb: 7.803, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/fEU4YAD7Lkm8l1t41Mv0PvPO10e.jpg", desc: "Ліра живе в паралельному всесвіті, де переплітаються наука, теологія та магія." },
-  { id: "tmdb_194583", tmdbId: 194583, title: "Ходячі мерці: Мертве місто", origTitle: "The Walking Dead: Dead City", status: "watched", mediaType: "tv", imdb: 7.879, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/uWbFfk15yepoLU6wHUNPm1O7pxA.jpg", desc: "Меґі та Ніґан вирушають до постапокаліптичного Мангеттена." },
-  { id: "tmdb_206586", tmdbId: 206586, title: "Ходячі мерці: Ті, що вижили", origTitle: "The Walking Dead: The Ones Who Live", status: "watched", mediaType: "tv", imdb: 7.977, userRating: 9, poster: "https://image.tmdb.org/t/p/w500/ikkrmqOiUoU3rlOzILhVFGQ1Tpn.jpg", desc: "Історія кохання Ріка Граймса та Мішонн у зміненому світі." },
-  { id: "tmdb_211684", tmdbId: 211684, title: "Ходячі мерці: Деріл Діксон", origTitle: "The Walking Dead: Daryl Dixon", status: "watched", mediaType: "tv", imdb: 7.994, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/lTaF7BhzGSp52Px8a0VyBBIjxIT.jpg", desc: "Деріл Діксон вирушає з Америки до Франції." },
-  { id: "tmdb_106379", tmdbId: 106379, title: "Фолаут", origTitle: "Fallout", status: "watched", mediaType: "tv", imdb: 8.098, userRating: 10, poster: "https://image.tmdb.org/t/p/w500/gzrd8arPmUEJ5fHG9VZ50KUsJqU.jpg", desc: "У постапокаліптичному Лос-Анджелесі громадяни живуть у підземних бункерах після ядерної катастрофи." },
-  { id: "tmdb_288673", tmdbId: 288673, title: "Керрі", origTitle: "Carrie", status: "watched", mediaType: "tv", imdb: 8.2, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/rOU993QukljARjfESWjUqDU19Nj.jpg", desc: "Самотня старшокласниця Керрі Вайт відкриває в собі загадкові телекінетичні здібності." },
-  { id: "tmdb_125988", tmdbId: 125988, title: "Таємниця бункера", origTitle: "Silo", status: "watched", mediaType: "tv", imdb: 8.2, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/fjo0lVGHPHJS2CqrXOyZN379BXK.jpg", desc: "Тисячі людей живуть у великому підземному бункері, а інженер Джулієт розкриває його таємниці." },
-  { id: "tmdb_196322", tmdbId: 196322, title: "Темна матерія", origTitle: "Dark Matter", status: "watched", mediaType: "tv", imdb: 7.789, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/lYNhsVUh9vav65FsaCOAw7IWgyK.jpg", desc: "Викрадений Джейсон Дессен опиняється у своєму альтернативному житті." },
-  { id: "tmdb_1402", tmdbId: 1402, title: "Ходячі мерці", origTitle: "The Walking Dead", status: "watched", mediaType: "tv", imdb: 8.076, userRating: 10, poster: "https://image.tmdb.org/t/p/w500/sP16aETD39NrVycRQsJ5rYjjgGa.jpg", desc: "Невелика група людей бореться за виживання у світі, охопленому зомбі-апокаліпсисом." },
-  { id: "tmdb_69478", tmdbId: 69478, title: "Оповідь служниці", origTitle: "The Handmaid's Tale", status: "watched", mediaType: "tv", imdb: 8.129, userRating: 9, poster: "https://image.tmdb.org/t/p/w500/v17E31MgbCsR82BkjcnGeXHGaNr.jpg", desc: "У тоталітарній Республіці Ґілеад жінок готують до єдиної функції — народження дітей офіцерам." },
-  { id: "tmdb_247721", tmdbId: 247721, title: "Чайна чашка", origTitle: "Teacup", status: "watched", mediaType: "tv", imdb: 6.952, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/gTJuH4VCYWYZ88eWj5UQKs0FTB6.jpg", desc: "Маленька громада в сільській місцевості Джорджії стикається з невідомою смертоносною силою." },
-  { id: "tmdb_1705", tmdbId: 1705, title: "Межа", origTitle: "Fringe", status: "watched", mediaType: "tv", imdb: 8.1, userRating: 7, poster: "https://image.tmdb.org/t/p/w500/zl4XImZTXyGoG8xYq9L00qvQijj.jpg", desc: "Секретний відділ ФБР розслідує незрозумілі феномени та злочини." },
-  { id: "dark", title: "Пітьма", origTitle: "Dark", status: "watched", mediaType: "tv", imdb: 7.282, userRating: 10, tmdbId: 2883, poster: "https://image.tmdb.org/t/p/w500/eRtnI7qTJIiPUmlY3J8TTM3jlT7.jpg", desc: "Зникнення двох дітей у маленькому німецькому містечку розкриває таємниці, що пов’язують чотири родини крізь час." },
-  { id: "stranger", title: "Дивні дива", origTitle: "Stranger Things", status: "watched", mediaType: "tv", imdb: 8.535, userRating: 10, tmdbId: 66732, poster: "https://image.tmdb.org/t/p/w500/x04m6FF6qHpvMn24kQMpqsrDxVK.jpg", desc: "У маленькому містечку зникає хлопчик, і містяни розкривають таємницю секретних експериментів." },
-  { id: "blackmirror", title: "Чорне дзеркало", origTitle: "Black Mirror", status: "watched", mediaType: "tv", imdb: 8.297, userRating: 8.5, tmdbId: 42009, poster: "https://image.tmdb.org/t/p/w500/4M8PQ1C1jJWECgpztQlyHjSA2R2.jpg", desc: "Серіал-антологія про найвидатніші інновації та найгірші риси людства." },
-  { id: "squid", title: "Гра в кальмара", origTitle: "Squid Game", status: "watched", mediaType: "tv", imdb: 6.485, userRating: 8, tmdbId: 204082, poster: "https://image.tmdb.org/t/p/w500/dyfUJpv77qzvZ4l2fvuEp7G6n1B.jpg", desc: "Змагальна гра на виживання за величезний грошовий приз." },
-  { id: "manifest", title: "Маніфест", origTitle: "Manifest", status: "watched", mediaType: "tv", imdb: 7.582, userRating: 7.5, tmdbId: 79696, poster: "https://image.tmdb.org/t/p/w500/E2RV3VjtTbrwFbDDO5pTkDnwVa.jpg", desc: "Авіарейс 828 приземляється через 5 років після зльоту." },
-  { id: "3body", title: "Проблема трьох тіл", origTitle: "3 Body Problem", status: "watched", mediaType: "tv", imdb: 7.501, userRating: 8, tmdbId: 108545, poster: "https://image.tmdb.org/t/p/w500/mX6rLugmqwfNLk2TCCRRfgGn0B7.jpg", desc: "П’ять геніальних учених приходять до жахливого висновку: існування людства під загрозою." },
-  { id: "evil", title: "Зло", origTitle: "Evil", status: "watched", mediaType: "tv", imdb: 7.84, userRating: 9, tmdbId: 86848, poster: "https://image.tmdb.org/t/p/w500/cfH1494DxB1m2IbS8vbUHGNc57F.jpg", desc: "Судовий психолог, священник і айтішник розслідують нібито надприродні явища." },
-  { id: "institute", title: "Інститут", origTitle: "The Institute", status: "watched", mediaType: "tv", imdb: 7.489, userRating: 8, tmdbId: 253372, poster: "https://image.tmdb.org/t/p/w500/5NdsfSVAUGPeW365uY3xiCQPENo.jpg", desc: "12-річного генія Люка Елліса викрадають і утримують у таємничому закладі." },
-  { id: "tlou", title: "Останні з нас", origTitle: "The Last of Us", status: "watched", mediaType: "tv", imdb: 8.386, userRating: 10, tmdbId: 100088, poster: "https://image.tmdb.org/t/p/w500/60wEFrIA0mq68KKzwmep7mHEzu4.jpg", desc: "Джоел наймається вивезти 14-річну Еллі із карантинної зони." },
-  { id: "from", title: "Ззовні", origTitle: "From", status: "watched", mediaType: "tv", imdb: 8.484, userRating: 10, tmdbId: 124364, poster: "https://image.tmdb.org/t/p/w500/rvlPBfIm6CUQTGorQvf6wK8lPDH.jpg", desc: "Містичне містечко заманює у пастку всіх, хто туди потрапляє." },
-  { id: "bodies", title: "Тіла", origTitle: "Bodies", status: "watching", mediaType: "tv", imdb: 7.103, userRating: 6, tmdbId: 233629, poster: "https://image.tmdb.org/t/p/w500/kU9ZXSJ9TqaFtkxH2kLhqNBUAJr.jpg", desc: "Чотири детективи в різні епохи розслідують одне й те саме вбивство." },
-  { id: "1899", title: "1899", origTitle: "1899", status: "planned", mediaType: "tv", imdb: 7.439, userRating: null, tmdbId: 90669, poster: "https://image.tmdb.org/t/p/w500/qmpUDEgZawIlDU5HP3IJ9HjnpI3.jpg", desc: "Незбагненні події змінюють курс корабля з мігрантами у 1899 році." },
-  { id: "archive81", title: "Архів 81", origTitle: "Archive 81", status: "planned", mediaType: "tv", imdb: 7.2, userRating: null, tmdbId: 112314, poster: "https://image.tmdb.org/t/p/w500/9VVE80mO8wpYqaeI4UR0D3g3Cab.jpg", desc: "Архівіст відновлює пошкоджені відеозаписи та потрапляє у вир містичних подій." },
-  { id: "alice", title: "Аліса в Пограниччі", origTitle: "Alice in Borderland", status: "watching", mediaType: "tv", imdb: 8.08, userRating: 9, tmdbId: 110316, poster: "https://image.tmdb.org/t/p/w500/eg5OwumOdVMhHb5jbVwkaHgcDRz.jpg", desc: "Геймер і двоє його друзів потрапляють у паралельний світ смертельних ігор." },
-  { id: "ldr", title: "Любов, смерть і роботи", origTitle: "Love, Death & Robots", status: "planned", mediaType: "tv", imdb: 8.196, userRating: null, tmdbId: 86831, poster: "https://image.tmdb.org/t/p/w500/s0A8fEqZfGjz7aINf4JLMWzJ0dC.jpg", desc: "Анімована антологія чорного гумору, фантастики та горору." },
-  { id: "oa", title: "ОА", origTitle: "The OA", status: "planned", mediaType: "tv", imdb: 7.542, userRating: null, tmdbId: 69061, poster: "https://image.tmdb.org/t/p/w500/rueY4slMeKtTGitm0raFUJvgaa5.jpg", desc: "Сліпа дівчина Прейрі повертається через сім років зрячою і з неймовірною історією." },
-  { id: "travelers", title: "Мандрівники", origTitle: "Travelers", status: "planned", mediaType: "tv", imdb: 7.6, userRating: null, tmdbId: 67683, poster: "https://image.tmdb.org/t/p/w500/fRfPSv5xGZmnKGnzQfJ70SKCrUU.jpg", desc: "Останні люди майбутнього відправляють свідомість у 21-е століття." },
-  { id: "sense8", title: "Сенс8", origTitle: "Sense8", status: "planned", mediaType: "tv", imdb: 7.696, userRating: null, tmdbId: 61664, poster: "https://image.tmdb.org/t/p/w500/vjqHeIelsDVRwnrUEX3Vgtx69rE.jpg", desc: "Група людей з різних точок світу виявляються ментально пов'язаними." }
-];
+const DEFAULT_SERIES = [];
 
 let seriesList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_SERIES;
 let recsCache = JSON.parse(localStorage.getItem(RECS_CACHE_KEY)) || { date: null, items: [] };
@@ -536,17 +517,23 @@ function updateCounts() {
   const watched = seriesList.filter(s => s.status === 'watched');
   const watching = seriesList.filter(s => s.status === 'watching');
   const planned = seriesList.filter(s => s.status === 'planned');
+  const dropped = seriesList.filter(s => s.status === 'dropped');
+  const hidden = seriesList.filter(s => s.status === 'hidden');
+  const visibleAll = seriesList.filter(s => s.status !== 'hidden');
+
   document.getElementById('opt-watched').textContent = `✅ Переглянуто (${watched.length})`;
   document.getElementById('opt-watching').textContent = `▶️ Дивлюсь зараз (${watching.length})`;
   document.getElementById('opt-planned').textContent = `⏳ В очікуванні (${planned.length})`;
-  document.getElementById('opt-all').textContent = `📋 Усі записи (${seriesList.length})`;
+  document.getElementById('opt-dropped').textContent = `🚫 Кинуто (${dropped.length})`;
+  document.getElementById('opt-hidden').textContent = `🙈 Приховане (${hidden.length})`;
+  document.getElementById('opt-all').textContent = `📋 Усі записи (${visibleAll.length})`;
   document.getElementById('opt-recs').textContent = `✨ Рекомендації (${(recsCache.items || []).length})`;
   document.getElementById('opt-ai').textContent = `🤖 Підбірка від ШІ (${(aiCache.items || []).length})`;
   document.getElementById('opt-trending').textContent = `🔥 Топ-10 зараз (${(trendingCache.items || []).length || 10})`;
 
-  const rated = seriesList.filter(s => s.userRating != null);
+  const rated = seriesList.filter(s => s.userRating != null && s.status !== 'hidden');
   const avg = rated.length ? (rated.reduce((a, b) => a + b.userRating, 0) / rated.length).toFixed(1) : '—';
-  document.getElementById('menuStats').innerHTML = `Усього: <b>${seriesList.length}</b> • Середня оцінка: <b>${avg}</b>`;
+  document.getElementById('menuStats').innerHTML = `Усього: <b>${visibleAll.length}</b> • Середня оцінка: <b>${avg}</b>`;
   updateRecGenreOptions();
 }
 
@@ -588,7 +575,7 @@ function render() {
   } else if (statusFilter === 'trending') {
     items = [...(trendingCache.items || [])];
   } else if (statusFilter === 'all') {
-    items = [...seriesList];
+    items = seriesList.filter(s => s.status !== 'hidden');
   } else {
     items = seriesList.filter(s => s.status === statusFilter);
   }
@@ -628,6 +615,10 @@ function render() {
       emptyMsg = (getGeminiKey() && getTmdbKey()) ? 'Натисніть «✨ Підібрати з ШІ», щоб отримати персональну підбірку.' : 'Додайте TMDB та Gemini API ключі у ⚙️ Меню.';
     } else if (statusFilter === 'trending') {
       emptyMsg = getTmdbKey() ? 'Натисніть «Оновити», щоб завантажити Топ-10 із TMDB.' : 'Додайте ключ TMDB API у ⚙️ Меню.';
+    } else if (statusFilter === 'dropped') {
+      emptyMsg = 'Поки що немає кинутих серіалів чи фільмів.';
+    } else if (statusFilter === 'hidden') {
+      emptyMsg = 'Прихованих тайтлів немає. Їх можна приховати прямо з рекомендацій.';
     }
     grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">${emptyMsg}</div>`;
     return;
@@ -651,10 +642,12 @@ function render() {
       else if (statusFilter === 'ai') topRightBadge = `<div class="badge-tr">AI</div>`;
       else if (s.matchCount) topRightBadge = `<div class="badge-tr">Збігів: ${s.matchCount}</div>`;
 
-      const alreadyInLib = seriesList.some(x => x.tmdbId === s.tmdbId && s.tmdbId);
+      const existingEntry = seriesList.find(x => x.tmdbId === s.tmdbId && s.tmdbId);
+      const isHidden = existingEntry && existingEntry.status === 'hidden';
+      const safeJson = JSON.stringify(s).replace(/'/g, "&apos;");
       return `
         <div class="card">
-          <div class="poster-wrap" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "${statusFilter}")'>
+          <div class="poster-wrap" onclick='openDetailModal(${safeJson}, "${statusFilter}")'>
             ${posterHtml}
             ${s.imdb ? `<div class="badge-tl">★ ${Number(s.imdb).toFixed(1)}</div>` : ''}
             ${topRightBadge}
@@ -662,14 +655,15 @@ function render() {
             ${stMeta ? `<div class="badge-br ${stMeta.cls}">${stMeta.short}</div>` : ''}
           </div>
           <div class="card-body">
-            <div class="card-title" onclick='openDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")}, "${statusFilter}")'>${s.title}</div>
+            <div class="card-title" onclick='openDetailModal(${safeJson}, "${statusFilter}")'>${s.title}</div>
             ${genresLine ? `<div class="card-genres">${genresLine}</div>` : ''}
             <div class="card-meta">${metaLine || '&nbsp;'}</div>
             ${(statusFilter === 'ai' && s.reason) ? `<div class="ai-reason">${s.reason}</div>` : ''}
             <div class="card-footer">
-              ${alreadyInLib
-                ? `<button disabled style="opacity:0.65; cursor:default;">✅ Вже у списку</button>`
-                : `<button class="primary" onclick='addFromRecOrTrending(${JSON.stringify(s).replace(/'/g, "&apos;")}, "${statusFilter}")'>➕ В очікування</button>`}
+              ${existingEntry
+                ? `<button disabled style="opacity:0.65; cursor:default;">${isHidden ? '🙈 Приховано' : '✅ Вже у списку'}</button>`
+                : `<button class="primary" onclick='addFromRecOrTrending(${safeJson}, "${statusFilter}", "planned")'>➕ В очікування</button>
+                   <button class="ghost" onclick='addFromRecOrTrending(${safeJson}, "${statusFilter}", "hidden")'>🙈 Приховати</button>`}
             </div>
           </div>
         </div>
@@ -694,6 +688,8 @@ function render() {
               <option value="planned" ${s.status==='planned'?'selected':''}>⏳ В очікуванні</option>
               <option value="watching" ${s.status==='watching'?'selected':''}>▶️ Дивлюсь</option>
               <option value="watched" ${s.status==='watched'?'selected':''}>✅ Переглянуто</option>
+              <option value="dropped" ${s.status==='dropped'?'selected':''}>🚫 Кинуто</option>
+              <option value="hidden" ${s.status==='hidden'?'selected':''}>🙈 Приховане</option>
             </select>
           </div>
         </div>
@@ -751,6 +747,14 @@ async function openDetailModal(s, mode) {
         <button class="primary" onclick='addFromSearch(${s.tmdbId}, "${s.mediaType || 'tv'}")'>➕ Додати до списку</button>
       </div>
     `;
+  } else if ((mode === 'recommendations' || mode === 'ai' || mode === 'trending') && s.tmdbId) {
+    const safeJson = JSON.stringify(s).replace(/'/g, "&apos;");
+    actionHtml = `
+      <div class="row" style="margin-top:4px;">
+        <button class="primary" onclick='addFromRecOrTrending(${safeJson}, "${mode}", "planned"); closeModals();'>➕ В очікування</button>
+        <button onclick='addFromRecOrTrending(${safeJson}, "${mode}", "hidden"); closeModals();'>🙈 Приховати</button>
+      </div>
+    `;
   }
 
   document.getElementById('detailContent').innerHTML = `
@@ -767,6 +771,7 @@ async function openDetailModal(s, mode) {
       </div>
     </div>
     ${s.reason && mode === 'ai' ? `<div class="ai-reason" style="font-size:0.8rem;">🤖 ${s.reason}</div>` : ''}
+    <div id="similarArea"></div>
     <p class="detail-desc">${s.desc || 'Опис відсутній.'}</p>
     <div class="row" style="justify-content:flex-end;">
       <button onclick="document.getElementById('detailModal').classList.remove('open')">Закрити</button>
@@ -775,8 +780,10 @@ async function openDetailModal(s, mode) {
   document.getElementById('detailModal').classList.add('open');
 
   if (s.tmdbId && getTmdbKey()) {
+    const mType = s.mediaType || 'tv';
+
+    // Трейлер
     try {
-      const mType = s.mediaType || 'tv';
       const [ukVids, enVids] = await Promise.all([
         tmdbFetch(`/${mType}/${s.tmdbId}/videos`, { language: 'uk-UA' }).catch(() => ({ results: [] })),
         tmdbFetch(`/${mType}/${s.tmdbId}/videos`, { language: 'en-US' }).catch(() => ({ results: [] }))
@@ -789,6 +796,44 @@ async function openDetailModal(s, mode) {
         area.innerHTML = `<a class="btn youtube" href="https://www.youtube.com/watch?v=${vid.key}" target="_blank" rel="noopener">▶️ Трейлер</a>`;
       }
     } catch (e) { console.warn('Trailer fetch failed:', e); }
+
+    // Схоже з переглянутого
+    try {
+      const simArea = document.getElementById('similarArea');
+      if (simArea) {
+        simArea.innerHTML = `<div class="hint">🔍 Шукаю схожі серед ваших переглянутих...</div>`;
+        const [recRes, simRes] = await Promise.all([
+          tmdbFetch(`/${mType}/${s.tmdbId}/recommendations`).catch(() => ({ results: [] })),
+          tmdbFetch(`/${mType}/${s.tmdbId}/similar`).catch(() => ({ results: [] }))
+        ]);
+        const relatedIds = new Set([
+          ...(recRes.results || []).map(x => x.id),
+          ...(simRes.results || []).map(x => x.id)
+        ]);
+        const matches = seriesList.filter(item =>
+          item.status === 'watched' &&
+          item.tmdbId &&
+          item.tmdbId !== s.tmdbId &&
+          relatedIds.has(item.tmdbId)
+        );
+        if (matches.length) {
+          matches.sort((a, b) => (b.userRating || 0) - (a.userRating || 0));
+          simArea.innerHTML = `
+            <div class="similar-box">
+              <div><strong>Схоже з вашого переглянутого:</strong></div>
+              <div class="similar-tags">
+                ${matches.map(m => `<span class="similar-tag">${m.title}${m.userRating != null ? ` (${m.userRating})` : ''}</span>`).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          simArea.innerHTML = '';
+        }
+      }
+    } catch (e) {
+      const simArea = document.getElementById('similarArea');
+      if (simArea) simArea.innerHTML = '';
+    }
   }
 }
 
@@ -806,25 +851,29 @@ function deleteSeries(id) {
   saveData();
   render();
 }
-function addFromRecOrTrending(item, source) {
-  if (seriesList.some(x => x.tmdbId === item.tmdbId && item.tmdbId)) return;
-  seriesList.unshift({
-    id: `${item.mediaType || 'tv'}_${item.tmdbId}`,
-    tmdbId: item.tmdbId,
-    mediaType: item.mediaType || 'tv',
-    title: item.title,
-    origTitle: item.origTitle || '',
-    status: 'planned',
-    imdb: item.imdb,
-    userRating: null,
-    yearRange: item.yearRange || item.year || '',
-    genres: item.genres || [],
-    seasons: item.seasons || null,
-    episodes: item.episodes || null,
-    showStatus: item.showStatus || null,
-    poster: item.poster,
-    desc: item.desc
-  });
+function addFromRecOrTrending(item, source, targetStatus = 'planned') {
+  const existing = seriesList.find(x => x.tmdbId === item.tmdbId && item.tmdbId);
+  if (existing) {
+    if (targetStatus === 'hidden') existing.status = 'hidden';
+  } else {
+    seriesList.unshift({
+      id: `${item.mediaType || 'tv'}_${item.tmdbId}`,
+      tmdbId: item.tmdbId,
+      mediaType: item.mediaType || 'tv',
+      title: item.title,
+      origTitle: item.origTitle || '',
+      status: targetStatus,
+      imdb: item.imdb,
+      userRating: null,
+      yearRange: item.yearRange || item.year || '',
+      genres: item.genres || [],
+      seasons: item.seasons || null,
+      episodes: item.episodes || null,
+      showStatus: item.showStatus || null,
+      poster: item.poster,
+      desc: item.desc
+    });
+  }
   if (source === 'recommendations') {
     recsCache.items = recsCache.items.filter(x => x.tmdbId !== item.tmdbId);
     localStorage.setItem(RECS_CACHE_KEY, JSON.stringify(recsCache));
@@ -1035,7 +1084,7 @@ function checkDailyRecs() {
   const txt = document.getElementById('recsStatusText');
   if (!getTmdbKey()) { txt.textContent = 'Додайте TMDB API Key у ⚙️ Меню.'; return; }
   if (recsCache.date === getTodayStr() && recsCache.items.length > 0) {
-    txt.textContent = `Останнє оновлення: ${recsCache.date} (на основі ваших фаворитів ≥ 8 та антипатій ≤ 6).`;
+    txt.textContent = `Останнє оновлення: ${recsCache.date} (на основі ваших фаворитів ≥ 8 та антипатій ≤ 6 / кинуто).`;
   } else {
     refreshRecommendations(false);
   }
@@ -1044,14 +1093,16 @@ function checkDailyRecs() {
 async function refreshRecommendations() {
   const txt = document.getElementById('recsStatusText');
   if (!getTmdbKey()) { openSettingsModal(); return; }
-  txt.textContent = 'Аналізую ваші оцінки (≥ 8 та антипатії ≤ 6) і ротую донорів...';
+  txt.textContent = 'Аналізую ваші оцінки (≥ 8, антипатії ≤ 6 / кинуто) і приховані...';
   try {
     const allFavs = seriesList.filter(s => s.status === 'watched' && (s.userRating || 0) >= 8 && s.tmdbId);
     const shuffledFavs = [...allFavs].sort(() => Math.random() - 0.5);
     shuffledFavs.sort((a, b) => (b.userRating || 0) - (a.userRating || 0) + (Math.random() - 0.5) * 1.5);
     const favorites = shuffledFavs.slice(0, 6);
 
-    const disliked = seriesList.filter(s => s.userRating != null && s.userRating <= 6 && s.tmdbId).slice(0, 5);
+    const disliked = seriesList.filter(s =>
+      (s.status === 'dropped' || (s.userRating != null && s.userRating <= 6)) && s.tmdbId
+    ).slice(0, 5);
     const dislikedRecIds = new Set();
     for (const bad of disliked) {
       try {
@@ -1103,7 +1154,7 @@ async function refreshRecommendations() {
     recsCache = { date: getTodayStr(), items: enrichedRecs };
     localStorage.setItem(RECS_CACHE_KEY, JSON.stringify(recsCache));
     saveData(true);
-    txt.textContent = `Оновлено: ${recsCache.date}. Знайдено: ${enrichedRecs.length} (виключено схожі на ≤ 6).`;
+    txt.textContent = `Оновлено: ${recsCache.date}. Знайдено: ${enrichedRecs.length} (виключено приховані та схожі на ≤ 6 / кинуто).`;
     render();
   } catch (e) {
     txt.textContent = 'Помилка: ' + e.message;
@@ -1129,17 +1180,17 @@ async function refreshAiRecs() {
   txt.textContent = '🤖 Gemini аналізує ваші оцінки та шукає ідеальні збіги...';
   try {
     const favorites = seriesList
-      .filter(s => s.userRating != null && s.userRating >= 8)
+      .filter(s => s.userRating != null && s.userRating >= 8 && s.status !== 'dropped' && s.status !== 'hidden')
       .map(s => `${s.origTitle || s.title} (${s.userRating}/10)`);
     const disliked = seriesList
-      .filter(s => s.userRating != null && s.userRating <= 6)
-      .map(s => `${s.origTitle || s.title} (${s.userRating}/10)`);
+      .filter(s => s.status === 'dropped' || (s.userRating != null && s.userRating <= 6 && s.status !== 'hidden'))
+      .map(s => `${s.origTitle || s.title}${s.userRating != null ? ` (${s.userRating}/10)` : ' (кинуто)'}`);
     const excludeAll = seriesList.map(s => s.origTitle || s.title).join(', ');
 
     const prompt = `Ти кіноексперт. Підбери рівно 10 серіалів або фільмів на основі смаку користувача.
 Улюблені (оцінка 8-10): ${favorites.join(', ')}.
-Не дуже сподобались (оцінка <= 6): ${disliked.join(', ') || 'немає'}.
-СУВОРО ВИКЛЮЧИ все, що вже є у цьому списку: ${excludeAll}.
+Не сподобались або кинуто: ${disliked.join(', ') || 'немає'}.
+СУВОРО ВИКЛЮЧИ все, що вже є у цьому списку (включаючи переглянуте, кинуте та приховане): ${excludeAll}.
 Поверни ТІЛЬКИ валідний JSON-масив без markdown-блоків у форматі:
 [{"title":"Original English Title","type":"tv","reason":"Коротке речення українською чому це зайде"}]
 Для фільмів став "type":"movie", для серіалів "type":"tv".`;
