@@ -87,7 +87,7 @@
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
       padding: 8px 10px; border-radius: 9px; font-size: 0.84rem;
     }
-    .status-select { font-weight: 600; min-width: 225px; }
+    .status-select { font-weight: 600; min-width: 245px; }
     .search-box { flex: 1; min-width: 160px; }
 
     .status-banner {
@@ -266,8 +266,8 @@
       <option value="recommendations" id="opt-recs">✨ Рекомендації (0)</option>
       <option value="ai" id="opt-ai">🤖 Підбірка від ШІ (0)</option>
       <option value="trending" id="opt-trending">🔥 Топ-10 зараз (10)</option>
-      <option value="netflix_tv" id="opt-netflix-tv">📺 Топ-10 серіалів Netflix (10)</option>
-      <option value="netflix_movie" id="opt-netflix-movie">🎬 Топ-10 фільмів Netflix (10)</option>
+      <option value="netflix_tv" id="opt-netflix-tv">📺 Топ-30 серіалів Netflix UA</option>
+      <option value="netflix_movie" id="opt-netflix-movie">🎬 Топ-30 фільмів Netflix UA</option>
     </select>
 
     <select id="typeFilter" onchange="render()">
@@ -322,14 +322,14 @@
 
   <div id="netflixTvBanner" class="status-banner" style="display:none; border-color: rgba(229,9,20,0.45); background: rgba(229,9,20,0.1);">
     <div class="recs-top">
-      <div id="netflixTvStatusText">📺 Найпопулярніші серіали на Netflix (регіон UA за даними TMDB).</div>
+      <div id="netflixTvStatusText">📺 Офіційний чарт Netflix Tudum (Україна) із файлу netflix_ua.json.</div>
       <button onclick="refreshNetflixTop('tv')" class="primary" style="background:#e50914; border-color:#e50914;">🔄 Оновити</button>
     </div>
   </div>
 
   <div id="netflixMovieBanner" class="status-banner" style="display:none; border-color: rgba(229,9,20,0.45); background: rgba(229,9,20,0.1);">
     <div class="recs-top">
-      <div id="netflixMovieStatusText">🎬 Найпопулярніші фільми на Netflix (регіон UA за даними TMDB).</div>
+      <div id="netflixMovieStatusText">🎬 Офіційний чарт Netflix Tudum (Україна) із файлу netflix_ua.json.</div>
       <button onclick="refreshNetflixTop('movie')" class="primary" style="background:#e50914; border-color:#e50914;">🔄 Оновити</button>
     </div>
   </div>
@@ -430,8 +430,8 @@ const GIST_TOKEN_STORAGE = 'kinotracker_gist_token';
 const RECS_CACHE_KEY = 'kinotracker_recs_cache_v6';
 const AI_CACHE_KEY = 'kinotracker_ai_cache_v1';
 const TRENDING_CACHE_KEY = 'kinotracker_trending_cache_v1';
-const NETFLIX_TV_CACHE_KEY = 'kinotracker_netflix_tv_cache_v1';
-const NETFLIX_MOVIE_CACHE_KEY = 'kinotracker_netflix_movie_cache_v1';
+const NETFLIX_TV_CACHE_KEY = 'kinotracker_netflix_tv_cache_v2';
+const NETFLIX_MOVIE_CACHE_KEY = 'kinotracker_netflix_movie_cache_v2';
 
 const DEFAULT_SERIES = [
   { id: "custom_1797529196325", title: "Король Талси", origTitle: "Tulsa King", status: "watched", mediaType: "tv", imdb: 8.317, userRating: 7.5, tmdbId: 153312, poster: "https://image.tmdb.org/t/p/w500/11Zu9w5heCOhzNIjQVjAnpiVa9W.jpg", desc: "Історія італійського мафіозі Двайта «Генерала» Манфреді, якого після тривалого ув’язнення відправляють у Талсу, штат Оклахома." },
@@ -473,8 +473,8 @@ let seriesList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_SERIES
 let recsCache = JSON.parse(localStorage.getItem(RECS_CACHE_KEY)) || { date: null, items: [] };
 let aiCache = JSON.parse(localStorage.getItem(AI_CACHE_KEY)) || { date: null, items: [] };
 let trendingCache = JSON.parse(localStorage.getItem(TRENDING_CACHE_KEY)) || { date: null, items: [] };
-let netflixTvCache = JSON.parse(localStorage.getItem(NETFLIX_TV_CACHE_KEY)) || { date: null, items: [] };
-let netflixMovieCache = JSON.parse(localStorage.getItem(NETFLIX_MOVIE_CACHE_KEY)) || { date: null, items: [] };
+let netflixTvCache = JSON.parse(localStorage.getItem(NETFLIX_TV_CACHE_KEY)) || { week: null, date: null, items: [] };
+let netflixMovieCache = JSON.parse(localStorage.getItem(NETFLIX_MOVIE_CACHE_KEY)) || { week: null, date: null, items: [] };
 let lastSearchEnriched = [];
 let gistSaveTimer = null;
 let syncHideTimer = null;
@@ -587,8 +587,8 @@ function updateCounts() {
   document.getElementById('opt-recs').textContent = `✨ Рекомендації (${(recsCache.items || []).length})`;
   document.getElementById('opt-ai').textContent = `🤖 Підбірка від ШІ (${(aiCache.items || []).length})`;
   document.getElementById('opt-trending').textContent = `🔥 Топ-10 зараз (${(trendingCache.items || []).length || 10})`;
-  document.getElementById('opt-netflix-tv').textContent = `📺 Топ-10 серіалів Netflix (${(netflixTvCache.items || []).length || 10})`;
-  document.getElementById('opt-netflix-movie').textContent = `🎬 Топ-10 фільмів Netflix (${(netflixMovieCache.items || []).length || 10})`;
+  document.getElementById('opt-netflix-tv').textContent = `📺 Топ-30 серіалів Netflix UA (${(netflixTvCache.items || []).length || 30})`;
+  document.getElementById('opt-netflix-movie').textContent = `🎬 Топ-30 фільмів Netflix UA (${(netflixMovieCache.items || []).length || 30})`;
 
   const rated = seriesList.filter(s => s.userRating != null && s.status !== 'hidden');
   const avg = rated.length ? (rated.reduce((a, b) => a + b.userRating, 0) / rated.length).toFixed(1) : '—';
@@ -683,8 +683,10 @@ function render() {
       emptyMsg = getTmdbKey() ? 'За вибраними фільтрами нічого не знайдено або натисніть «Оновити».' : 'Додайте ключ TMDB API у ⚙️ Меню.';
     } else if (statusFilter === 'ai') {
       emptyMsg = (getGeminiKey() && getTmdbKey()) ? 'Натисніть «✨ Підібрати з ШІ», щоб отримати персональну підбірку.' : 'Додайте TMDB та Gemini API ключі у ⚙️ Меню.';
-    } else if (statusFilter === 'trending' || statusFilter === 'netflix_tv' || statusFilter === 'netflix_movie') {
+    } else if (statusFilter === 'trending') {
       emptyMsg = getTmdbKey() ? 'Натисніть «Оновити», щоб завантажити Топ-10 із TMDB.' : 'Додайте ключ TMDB API у ⚙️ Меню.';
+    } else if (statusFilter === 'netflix_tv' || statusFilter === 'netflix_movie') {
+      emptyMsg = getTmdbKey() ? 'Натисніть «Оновити», щоб підтягнути netflix_ua.json і постери з TMDB.' : 'Додайте ключ TMDB API у ⚙️ Меню.';
     } else if (statusFilter === 'dropped') {
       emptyMsg = 'Поки що немає кинутих серіалів чи фільмів.';
     } else if (statusFilter === 'hidden') {
@@ -709,8 +711,10 @@ function render() {
     if (DISCOVERY_MODES.includes(statusFilter)) {
       let topRightBadge = '';
       if (statusFilter === 'trending') topRightBadge = `<div class="badge-tr">#${idx + 1}</div>`;
-      else if (statusFilter === 'netflix_tv' || statusFilter === 'netflix_movie') topRightBadge = `<div class="badge-tr netflix">N #${idx + 1}</div>`;
-      else if (statusFilter === 'ai') topRightBadge = `<div class="badge-tr">AI</div>`;
+      else if (statusFilter === 'netflix_tv' || statusFilter === 'netflix_movie') {
+        const label = s.netflixRank ? `N #${s.netflixRank}` : `#${idx + 1}`;
+        topRightBadge = `<div class="badge-tr netflix">${label}</div>`;
+      } else if (statusFilter === 'ai') topRightBadge = `<div class="badge-tr">AI</div>`;
       else if (s.matchCount) topRightBadge = `<div class="badge-tr">Збігів: ${s.matchCount}</div>`;
 
       const existingEntry = seriesList.find(x => x.tmdbId === s.tmdbId && s.tmdbId);
@@ -729,6 +733,8 @@ function render() {
             <div class="card-title" onclick='openDetailModal(${safeJson}, "${statusFilter}")'>${s.title}</div>
             ${genresLine ? `<div class="card-genres">${genresLine}</div>` : ''}
             <div class="card-meta">${metaLine || '&nbsp;'}</div>
+            ${(statusFilter === 'netflix_tv' || statusFilter === 'netflix_movie') && s.netflixWeek
+              ? `<div class="card-meta" style="color:#fca5a5;">Тиждень: ${s.netflixWeek}</div>` : ''}
             ${(statusFilter === 'ai' && s.reason) ? `<div class="ai-reason">${s.reason}</div>` : ''}
             <div class="card-footer">
               ${existingEntry
@@ -836,6 +842,7 @@ async function openDetailModal(s, mode) {
         <div class="card-meta">${s.origTitle || ''}</div>
         ${genresText ? `<div class="card-genres" style="white-space:normal;">${genresText}</div>` : ''}
         <div class="card-meta"><b>${info}</b></div>
+        ${s.weeksInTop10 ? `<div class="card-meta" style="color:#fca5a5;">Тижнів у Топ-10 Netflix UA: <b>${s.weeksInTop10}</b></div>` : ''}
         ${stMeta ? `<span class="status-chip ${stMeta.cls}">${stMeta.label}</span>` : ''}
         <div id="trailerArea"></div>
         ${actionHtml}
@@ -1423,9 +1430,9 @@ function checkDailyNetflix(mediaType) {
   const isTv = mediaType === 'tv';
   const cache = isTv ? netflixTvCache : netflixMovieCache;
   const txt = document.getElementById(isTv ? 'netflixTvStatusText' : 'netflixMovieStatusText');
-  if (!getTmdbKey()) { txt.textContent = 'Додайте TMDB API Key у ⚙️ Меню, щоб завантажити Топ-10 Netflix.'; return; }
+  if (!getTmdbKey()) { txt.textContent = 'Додайте TMDB API Key у ⚙️ Меню, щоб підтягнути постери й описи.'; return; }
   if (cache.date === getTodayStr() && cache.items.length > 0) {
-    txt.textContent = `${isTv ? '📺 Топ-10 серіалів' : '🎬 Топ-10 фільмів'} Netflix (регіон UA, оновлено: ${cache.date}).`;
+    txt.textContent = `${isTv ? '📺 Топ-30 серіалів' : '🎬 Топ-30 фільмів'} Netflix (Україна, оновлено за тиждень: ${cache.week || cache.date}).`;
   } else {
     refreshNetflixTop(mediaType);
   }
@@ -1435,24 +1442,43 @@ async function refreshNetflixTop(mediaType) {
   const isTv = mediaType === 'tv';
   const txt = document.getElementById(isTv ? 'netflixTvStatusText' : 'netflixMovieStatusText');
   if (!getTmdbKey()) { openSettingsModal(); return; }
-  txt.textContent = `Завантажую ${isTv ? 'Топ-10 серіалів' : 'Топ-10 фільмів'} Netflix...`;
+  txt.textContent = `Завантажую офіційний чарт із netflix_ua.json та шукаю в TMDB...`;
   try {
-    const data = await tmdbFetch(`/discover/${mediaType}`, {
-      with_watch_providers: '8',
-      watch_region: 'UA',
-      sort_by: 'popularity.desc'
-    });
-    const top10 = (data.results || []).slice(0, 10);
+    const res = await fetch(`./netflix_ua.json?t=${Date.now()}`);
+    if (!res.ok) throw new Error(`Не вдалося завантажити netflix_ua.json (HTTP ${res.status})`);
+    const raw = await res.json();
+    const sourceList = isTv ? (raw.tv || []) : (raw.movies || []);
+    const week = raw.updated_week || getTodayStr();
 
-    const enriched = await Promise.all(top10.map(async r => {
+    const enriched = [];
+    for (const entry of sourceList) {
       try {
-        const d = await tmdbFetch(`/${mediaType}/${r.id}`);
-        return {
-          tmdbId: r.id,
+        const searchData = await tmdbFetch(`/search/${mediaType}`, { query: entry.title });
+        const hit = (searchData.results || [])[0];
+        if (!hit) {
+          enriched.push({
+            tmdbId: null,
+            mediaType,
+            title: entry.title,
+            origTitle: entry.title,
+            imdb: null,
+            genres: [],
+            yearRange: '',
+            poster: null,
+            desc: 'Деталі не знайдено в TMDB.',
+            netflixRank: entry.rank,
+            netflixWeek: entry.week,
+            weeksInTop10: entry.weeks_in_top10
+          });
+          continue;
+        }
+        const d = await tmdbFetch(`/${mediaType}/${hit.id}`);
+        enriched.push({
+          tmdbId: hit.id,
           mediaType,
-          title: d.title || d.name,
-          origTitle: d.original_title || d.original_name || '',
-          imdb: d.vote_average || r.vote_average || null,
+          title: d.title || d.name || entry.title,
+          origTitle: d.original_title || d.original_name || entry.title,
+          imdb: d.vote_average || null,
           genres: (d.genres || []).map(g => g.name),
           yearRange: isTv
             ? formatYearRange('tv', d.first_air_date, d.last_air_date, d.status)
@@ -1461,24 +1487,17 @@ async function refreshNetflixTop(mediaType) {
           episodes: isTv ? d.number_of_episodes : null,
           showStatus: isTv ? d.status : null,
           poster: d.poster_path ? 'https://image.tmdb.org/t/p/w500' + d.poster_path : null,
-          desc: d.overview || r.overview || ''
-        };
-      } catch {
-        return {
-          tmdbId: r.id,
-          mediaType,
-          title: r.title || r.name,
-          origTitle: r.original_title || r.original_name || '',
-          imdb: r.vote_average || null,
-          genres: [],
-          yearRange: (r.release_date || r.first_air_date || '').slice(0, 4),
-          poster: r.poster_path ? 'https://image.tmdb.org/t/p/w500' + r.poster_path : null,
-          desc: r.overview || ''
-        };
+          desc: d.overview || '',
+          netflixRank: entry.rank,
+          netflixWeek: entry.week,
+          weeksInTop10: entry.weeks_in_top10
+        });
+      } catch (e) {
+        console.warn('Netflix item TMDB failed:', entry.title, e);
       }
-    }));
+    }
 
-    const payload = { date: getTodayStr(), items: enriched };
+    const payload = { week, date: getTodayStr(), items: enriched };
     if (isTv) {
       netflixTvCache = payload;
       localStorage.setItem(NETFLIX_TV_CACHE_KEY, JSON.stringify(payload));
@@ -1487,7 +1506,7 @@ async function refreshNetflixTop(mediaType) {
       localStorage.setItem(NETFLIX_MOVIE_CACHE_KEY, JSON.stringify(payload));
     }
     updateCounts();
-    txt.textContent = `${isTv ? '📺 Топ-10 серіалів' : '🎬 Топ-10 фільмів'} Netflix (регіон UA, оновлено: ${payload.date}).`;
+    txt.textContent = `${isTv ? '📺 Топ-30 серіалів' : '🎬 Топ-30 фільмів'} Netflix (Україна, тиждень: ${week}, знайдено: ${enriched.length}).`;
     render();
   } catch (e) {
     txt.textContent = 'Помилка: ' + e.message;
