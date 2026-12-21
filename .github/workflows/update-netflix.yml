@@ -1,0 +1,32 @@
+name: Update Netflix UA Top 30
+
+on:
+  schedule:
+    - cron: "0 8 * * 3" # Щосереди о 08:00 UTC (Netflix оновлює тижневий топ у вівторок ввечері)
+  workflow_dispatch: # Дозволяє запустити вручну кнопкою
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run script
+        run: python update_netflix.py
+
+      - name: Commit & push netflix_ua.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add netflix_ua.json
+          git diff --staged --quiet || git commit -m "Update Netflix UA Top 30"
+          git push
