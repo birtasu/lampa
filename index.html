@@ -87,7 +87,7 @@
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
       padding: 8px 10px; border-radius: 9px; font-size: 0.84rem;
     }
-    .status-select { font-weight: 600; min-width: 195px; }
+    .status-select { font-weight: 600; min-width: 225px; }
     .search-box { flex: 1; min-width: 160px; }
 
     .status-banner {
@@ -140,6 +140,9 @@
     }
     .badge-tr {
       top: 6px; right: 6px; background: rgba(99,102,241,0.92); color: #fff;
+    }
+    .badge-tr.netflix {
+      background: rgba(229, 9, 20, 0.92);
     }
     .badge-bl {
       bottom: 6px; left: 6px; background: rgba(11,14,20,0.85); color: #e2e8f0;
@@ -263,6 +266,8 @@
       <option value="recommendations" id="opt-recs">✨ Рекомендації (0)</option>
       <option value="ai" id="opt-ai">🤖 Підбірка від ШІ (0)</option>
       <option value="trending" id="opt-trending">🔥 Топ-10 зараз (10)</option>
+      <option value="netflix_tv" id="opt-netflix-tv">📺 Топ-10 серіалів Netflix (10)</option>
+      <option value="netflix_movie" id="opt-netflix-movie">🎬 Топ-10 фільмів Netflix (10)</option>
     </select>
 
     <select id="typeFilter" onchange="render()">
@@ -312,6 +317,20 @@
     <div class="recs-top">
       <div id="trendingStatusText">🔥 Актуальний Топ-10 фільмів і серіалів, що зараз у тренді.</div>
       <button onclick="refreshTrending(true)" class="primary">🔄 Оновити</button>
+    </div>
+  </div>
+
+  <div id="netflixTvBanner" class="status-banner" style="display:none; border-color: rgba(229,9,20,0.45); background: rgba(229,9,20,0.1);">
+    <div class="recs-top">
+      <div id="netflixTvStatusText">📺 Найпопулярніші серіали на Netflix (регіон UA за даними TMDB).</div>
+      <button onclick="refreshNetflixTop('tv')" class="primary" style="background:#e50914; border-color:#e50914;">🔄 Оновити</button>
+    </div>
+  </div>
+
+  <div id="netflixMovieBanner" class="status-banner" style="display:none; border-color: rgba(229,9,20,0.45); background: rgba(229,9,20,0.1);">
+    <div class="recs-top">
+      <div id="netflixMovieStatusText">🎬 Найпопулярніші фільми на Netflix (регіон UA за даними TMDB).</div>
+      <button onclick="refreshNetflixTop('movie')" class="primary" style="background:#e50914; border-color:#e50914;">🔄 Оновити</button>
     </div>
   </div>
 
@@ -411,13 +430,51 @@ const GIST_TOKEN_STORAGE = 'kinotracker_gist_token';
 const RECS_CACHE_KEY = 'kinotracker_recs_cache_v6';
 const AI_CACHE_KEY = 'kinotracker_ai_cache_v1';
 const TRENDING_CACHE_KEY = 'kinotracker_trending_cache_v1';
+const NETFLIX_TV_CACHE_KEY = 'kinotracker_netflix_tv_cache_v1';
+const NETFLIX_MOVIE_CACHE_KEY = 'kinotracker_netflix_movie_cache_v1';
 
-const DEFAULT_SERIES = [];
+const DEFAULT_SERIES = [
+  { id: "custom_1797529196325", title: "Король Талси", origTitle: "Tulsa King", status: "watched", mediaType: "tv", imdb: 8.317, userRating: 7.5, tmdbId: 153312, poster: "https://image.tmdb.org/t/p/w500/11Zu9w5heCOhzNIjQVjAnpiVa9W.jpg", desc: "Історія італійського мафіозі Двайта «Генерала» Манфреді, якого після тривалого ув’язнення відправляють у Талсу, штат Оклахома." },
+  { id: "tmdb_60948", tmdbId: 60948, title: "12 мавп", origTitle: "12 Monkeys", status: "watched", mediaType: "tv", imdb: 7.431, userRating: 9, poster: "https://image.tmdb.org/t/p/w500/4wP5LNYAbbT3ugXHfAym4m5Wnpg.jpg", desc: "Мандрівник у часі Джеймс Коул переміщається з 2043 року, щоб зупинити смертельний вірус." },
+  { id: "tmdb_80752", tmdbId: 80752, title: "Сліпота", origTitle: "See", status: "watched", mediaType: "tv", imdb: 8.079, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/4sItNth75QIQfFo8W2YMYzKKBOK.jpg", desc: "У далекому майбутньому людська раса втратила зір, аж поки не народжуються близнюки, здатні бачити." },
+  { id: "tmdb_68507", tmdbId: 68507, title: "Темні матерії", origTitle: "His Dark Materials", status: "watched", mediaType: "tv", imdb: 7.803, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/fEU4YAD7Lkm8l1t41Mv0PvPO10e.jpg", desc: "Ліра живе в паралельному всесвіті, де переплітаються наука, теологія та магія." },
+  { id: "tmdb_194583", tmdbId: 194583, title: "Ходячі мерці: Мертве місто", origTitle: "The Walking Dead: Dead City", status: "watched", mediaType: "tv", imdb: 7.879, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/uWbFfk15yepoLU6wHUNPm1O7pxA.jpg", desc: "Меґі та Ніґан вирушають до постапокаліптичного Мангеттена." },
+  { id: "tmdb_206586", tmdbId: 206586, title: "Ходячі мерці: Ті, що вижили", origTitle: "The Walking Dead: The Ones Who Live", status: "watched", mediaType: "tv", imdb: 7.977, userRating: 9, poster: "https://image.tmdb.org/t/p/w500/ikkrmqOiUoU3rlOzILhVFGQ1Tpn.jpg", desc: "Історія кохання Ріка Граймса та Мішонн у зміненому світі." },
+  { id: "tmdb_211684", tmdbId: 211684, title: "Ходячі мерці: Деріл Діксон", origTitle: "The Walking Dead: Daryl Dixon", status: "watched", mediaType: "tv", imdb: 7.994, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/lTaF7BhzGSp52Px8a0VyBBIjxIT.jpg", desc: "Деріл Діксон вирушає з Америки до Франції." },
+  { id: "tmdb_106379", tmdbId: 106379, title: "Фолаут", origTitle: "Fallout", status: "watched", mediaType: "tv", imdb: 8.098, userRating: 10, poster: "https://image.tmdb.org/t/p/w500/gzrd8arPmUEJ5fHG9VZ50KUsJqU.jpg", desc: "У постапокаліптичному Лос-Анджелесі громадяни живуть у підземних бункерах після ядерної катастрофи." },
+  { id: "tmdb_288673", tmdbId: 288673, title: "Керрі", origTitle: "Carrie", status: "watched", mediaType: "tv", imdb: 8.2, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/rOU993QukljARjfESWjUqDU19Nj.jpg", desc: "Самотня старшокласниця Керрі Вайт відкриває в собі загадкові телекінетичні здібності." },
+  { id: "tmdb_125988", tmdbId: 125988, title: "Таємниця бункера", origTitle: "Silo", status: "watched", mediaType: "tv", imdb: 8.2, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/fjo0lVGHPHJS2CqrXOyZN379BXK.jpg", desc: "Тисячі людей живуть у великому підземному бункері, а інженер Джулієт розкриває його таємниці." },
+  { id: "tmdb_196322", tmdbId: 196322, title: "Темна матерія", origTitle: "Dark Matter", status: "watched", mediaType: "tv", imdb: 7.789, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/lYNhsVUh9vav65FsaCOAw7IWgyK.jpg", desc: "Викрадений Джейсон Дессен опиняється у своєму альтернативному житті." },
+  { id: "tmdb_1402", tmdbId: 1402, title: "Ходячі мерці", origTitle: "The Walking Dead", status: "watched", mediaType: "tv", imdb: 8.076, userRating: 10, poster: "https://image.tmdb.org/t/p/w500/sP16aETD39NrVycRQsJ5rYjjgGa.jpg", desc: "Невелика група людей бореться за виживання у світі, охопленому зомбі-апокаліпсисом." },
+  { id: "tmdb_69478", tmdbId: 69478, title: "Оповідь служниці", origTitle: "The Handmaid's Tale", status: "watched", mediaType: "tv", imdb: 8.129, userRating: 9, poster: "https://image.tmdb.org/t/p/w500/v17E31MgbCsR82BkjcnGeXHGaNr.jpg", desc: "У тоталітарній Республіці Ґілеад жінок готують до єдиної функції — народження дітей офіцерам." },
+  { id: "tmdb_247721", tmdbId: 247721, title: "Чайна чашка", origTitle: "Teacup", status: "watched", mediaType: "tv", imdb: 6.952, userRating: 8, poster: "https://image.tmdb.org/t/p/w500/gTJuH4VCYWYZ88eWj5UQKs0FTB6.jpg", desc: "Маленька громада в сільській місцевості Джорджії стикається з невідомою смертоносною силою." },
+  { id: "tmdb_1705", tmdbId: 1705, title: "Межа", origTitle: "Fringe", status: "watched", mediaType: "tv", imdb: 8.1, userRating: 7, poster: "https://image.tmdb.org/t/p/w500/zl4XImZTXyGoG8xYq9L00qvQijj.jpg", desc: "Секретний відділ ФБР розслідує незрозумілі феномени та злочини." },
+  { id: "dark", title: "Пітьма", origTitle: "Dark", status: "watched", mediaType: "tv", imdb: 7.282, userRating: 10, tmdbId: 2883, poster: "https://image.tmdb.org/t/p/w500/eRtnI7qTJIiPUmlY3J8TTM3jlT7.jpg", desc: "Зникнення двох дітей у маленькому німецькому містечку розкриває таємниці, що пов’язують чотири родини крізь час." },
+  { id: "stranger", title: "Дивні дива", origTitle: "Stranger Things", status: "watched", mediaType: "tv", imdb: 8.535, userRating: 10, tmdbId: 66732, poster: "https://image.tmdb.org/t/p/w500/x04m6FF6qHpvMn24kQMpqsrDxVK.jpg", desc: "У маленькому містечку зникає хлопчик, і містяни розкривають таємницю секретних експериментів." },
+  { id: "blackmirror", title: "Чорне дзеркало", origTitle: "Black Mirror", status: "watched", mediaType: "tv", imdb: 8.297, userRating: 8.5, tmdbId: 42009, poster: "https://image.tmdb.org/t/p/w500/4M8PQ1C1jJWECgpztQlyHjSA2R2.jpg", desc: "Серіал-антологія про найвидатніші інновації та найгірші риси людства." },
+  { id: "squid", title: "Гра в кальмара", origTitle: "Squid Game", status: "watched", mediaType: "tv", imdb: 6.485, userRating: 8, tmdbId: 204082, poster: "https://image.tmdb.org/t/p/w500/dyfUJpv77qzvZ4l2fvuEp7G6n1B.jpg", desc: "Змагальна гра на виживання за величезний грошовий приз." },
+  { id: "manifest", title: "Маніфест", origTitle: "Manifest", status: "watched", mediaType: "tv", imdb: 7.582, userRating: 7.5, tmdbId: 79696, poster: "https://image.tmdb.org/t/p/w500/E2RV3VjtTbrwFbDDO5pTkDnwVa.jpg", desc: "Авіарейс 828 приземляється через 5 років після зльоту." },
+  { id: "3body", title: "Проблема трьох тіл", origTitle: "3 Body Problem", status: "watched", mediaType: "tv", imdb: 7.501, userRating: 8, tmdbId: 108545, poster: "https://image.tmdb.org/t/p/w500/mX6rLugmqwfNLk2TCCRRfgGn0B7.jpg", desc: "П’ять геніальних учених приходять до жахливого висновку: існування людства під загрозою." },
+  { id: "evil", title: "Зло", origTitle: "Evil", status: "watched", mediaType: "tv", imdb: 7.84, userRating: 9, tmdbId: 86848, poster: "https://image.tmdb.org/t/p/w500/cfH1494DxB1m2IbS8vbUHGNc57F.jpg", desc: "Судовий психолог, священник і айтішник розслідують нібито надприродні явища." },
+  { id: "institute", title: "Інститут", origTitle: "The Institute", status: "watched", mediaType: "tv", imdb: 7.489, userRating: 8, tmdbId: 253372, poster: "https://image.tmdb.org/t/p/w500/5NdsfSVAUGPeW365uY3xiCQPENo.jpg", desc: "12-річного генія Люка Елліса викрадають і утримують у таємничому закладі." },
+  { id: "tlou", title: "Останні з нас", origTitle: "The Last of Us", status: "watched", mediaType: "tv", imdb: 8.386, userRating: 10, tmdbId: 100088, poster: "https://image.tmdb.org/t/p/w500/60wEFrIA0mq68KKzwmep7mHEzu4.jpg", desc: "Джоел наймається вивезти 14-річну Еллі із карантинної зони." },
+  { id: "from", title: "Ззовні", origTitle: "From", status: "watched", mediaType: "tv", imdb: 8.484, userRating: 10, tmdbId: 124364, poster: "https://image.tmdb.org/t/p/w500/rvlPBfIm6CUQTGorQvf6wK8lPDH.jpg", desc: "Містичне містечко заманює у пастку всіх, хто туди потрапляє." },
+  { id: "bodies", title: "Тіла", origTitle: "Bodies", status: "watching", mediaType: "tv", imdb: 7.103, userRating: 6, tmdbId: 233629, poster: "https://image.tmdb.org/t/p/w500/kU9ZXSJ9TqaFtkxH2kLhqNBUAJr.jpg", desc: "Чотири детективи в різні епохи розслідують одне й те саме вбивство." },
+  { id: "1899", title: "1899", origTitle: "1899", status: "planned", mediaType: "tv", imdb: 7.439, userRating: null, tmdbId: 90669, poster: "https://image.tmdb.org/t/p/w500/qmpUDEgZawIlDU5HP3IJ9HjnpI3.jpg", desc: "Незбагненні події змінюють курс корабля з мігрантами у 1899 році." },
+  { id: "archive81", title: "Архів 81", origTitle: "Archive 81", status: "planned", mediaType: "tv", imdb: 7.2, userRating: null, tmdbId: 112314, poster: "https://image.tmdb.org/t/p/w500/9VVE80mO8wpYqaeI4UR0D3g3Cab.jpg", desc: "Архівіст відновлює пошкоджені відеозаписи та потрапляє у вир містичних подій." },
+  { id: "alice", title: "Аліса в Пограниччі", origTitle: "Alice in Borderland", status: "watching", mediaType: "tv", imdb: 8.08, userRating: 9, tmdbId: 110316, poster: "https://image.tmdb.org/t/p/w500/eg5OwumOdVMhHb5jbVwkaHgcDRz.jpg", desc: "Геймер і двоє його друзів потрапляють у паралельний світ смертельних ігор." },
+  { id: "ldr", title: "Любов, смерть і роботи", origTitle: "Love, Death & Robots", status: "planned", mediaType: "tv", imdb: 8.196, userRating: null, tmdbId: 86831, poster: "https://image.tmdb.org/t/p/w500/s0A8fEqZfGjz7aINf4JLMWzJ0dC.jpg", desc: "Анімована антологія чорного гумору, фантастики та горору." },
+  { id: "oa", title: "ОА", origTitle: "The OA", status: "planned", mediaType: "tv", imdb: 7.542, userRating: null, tmdbId: 69061, poster: "https://image.tmdb.org/t/p/w500/rueY4slMeKtTGitm0raFUJvgaa5.jpg", desc: "Сліпа дівчина Прейрі повертається через сім років зрячою і з неймовірною історією." },
+  { id: "travelers", title: "Мандрівники", origTitle: "Travelers", status: "planned", mediaType: "tv", imdb: 7.6, userRating: null, tmdbId: 67683, poster: "https://image.tmdb.org/t/p/w500/fRfPSv5xGZmnKGnzQfJ70SKCrUU.jpg", desc: "Останні люди майбутнього відправляють свідомість у 21-е століття." },
+  { id: "sense8", title: "Сенс8", origTitle: "Sense8", status: "planned", mediaType: "tv", imdb: 7.696, userRating: null, tmdbId: 61664, poster: "https://image.tmdb.org/t/p/w500/vjqHeIelsDVRwnrUEX3Vgtx69rE.jpg", desc: "Група людей з різних точок світу виявляються ментально пов'язаними." }
+];
 
 let seriesList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_SERIES;
 let recsCache = JSON.parse(localStorage.getItem(RECS_CACHE_KEY)) || { date: null, items: [] };
 let aiCache = JSON.parse(localStorage.getItem(AI_CACHE_KEY)) || { date: null, items: [] };
 let trendingCache = JSON.parse(localStorage.getItem(TRENDING_CACHE_KEY)) || { date: null, items: [] };
+let netflixTvCache = JSON.parse(localStorage.getItem(NETFLIX_TV_CACHE_KEY)) || { date: null, items: [] };
+let netflixMovieCache = JSON.parse(localStorage.getItem(NETFLIX_MOVIE_CACHE_KEY)) || { date: null, items: [] };
 let lastSearchEnriched = [];
 let gistSaveTimer = null;
 let syncHideTimer = null;
@@ -530,6 +587,8 @@ function updateCounts() {
   document.getElementById('opt-recs').textContent = `✨ Рекомендації (${(recsCache.items || []).length})`;
   document.getElementById('opt-ai').textContent = `🤖 Підбірка від ШІ (${(aiCache.items || []).length})`;
   document.getElementById('opt-trending').textContent = `🔥 Топ-10 зараз (${(trendingCache.items || []).length || 10})`;
+  document.getElementById('opt-netflix-tv').textContent = `📺 Топ-10 серіалів Netflix (${(netflixTvCache.items || []).length || 10})`;
+  document.getElementById('opt-netflix-movie').textContent = `🎬 Топ-10 фільмів Netflix (${(netflixMovieCache.items || []).length || 10})`;
 
   const rated = seriesList.filter(s => s.userRating != null && s.status !== 'hidden');
   const avg = rated.length ? (rated.reduce((a, b) => a + b.userRating, 0) / rated.length).toFixed(1) : '—';
@@ -542,9 +601,14 @@ function onStatusFilterChange() {
   document.getElementById('recsBanner').style.display = val === 'recommendations' ? 'flex' : 'none';
   document.getElementById('aiBanner').style.display = val === 'ai' ? 'flex' : 'none';
   document.getElementById('trendingBanner').style.display = val === 'trending' ? 'flex' : 'none';
+  document.getElementById('netflixTvBanner').style.display = val === 'netflix_tv' ? 'flex' : 'none';
+  document.getElementById('netflixMovieBanner').style.display = val === 'netflix_movie' ? 'flex' : 'none';
+
   if (val === 'recommendations') checkDailyRecs();
   if (val === 'ai') checkDailyAi();
   if (val === 'trending') checkDailyTrending();
+  if (val === 'netflix_tv') checkDailyNetflix('tv');
+  if (val === 'netflix_movie') checkDailyNetflix('movie');
   render();
 }
 
@@ -560,6 +624,8 @@ function matchesYearFilter(item, filterVal) {
   return true;
 }
 
+const DISCOVERY_MODES = ['recommendations', 'ai', 'trending', 'netflix_tv', 'netflix_movie'];
+
 function render() {
   const grid = document.getElementById('grid');
   const statusFilter = document.getElementById('statusFilter').value;
@@ -574,13 +640,17 @@ function render() {
     items = [...(aiCache.items || [])];
   } else if (statusFilter === 'trending') {
     items = [...(trendingCache.items || [])];
+  } else if (statusFilter === 'netflix_tv') {
+    items = [...(netflixTvCache.items || [])];
+  } else if (statusFilter === 'netflix_movie') {
+    items = [...(netflixMovieCache.items || [])];
   } else if (statusFilter === 'all') {
     items = seriesList.filter(s => s.status !== 'hidden');
   } else {
     items = seriesList.filter(s => s.status === statusFilter);
   }
 
-  if (typeFilter !== 'all') {
+  if (typeFilter !== 'all' && statusFilter !== 'netflix_tv' && statusFilter !== 'netflix_movie') {
     items = items.filter(s => (s.mediaType || 'tv') === typeFilter);
   }
   if (statusFilter === 'recommendations') {
@@ -598,7 +668,7 @@ function render() {
       ((s.genres || []).join(' ').toLowerCase().includes(query))
     );
   }
-  if (statusFilter !== 'recommendations' && statusFilter !== 'ai' && statusFilter !== 'trending') {
+  if (!DISCOVERY_MODES.includes(statusFilter)) {
     items.sort((a, b) => {
       if (sortBy === 'userRating') return (b.userRating || 0) - (a.userRating || 0);
       if (sortBy === 'imdb') return (b.imdb || 0) - (a.imdb || 0);
@@ -613,7 +683,7 @@ function render() {
       emptyMsg = getTmdbKey() ? 'За вибраними фільтрами нічого не знайдено або натисніть «Оновити».' : 'Додайте ключ TMDB API у ⚙️ Меню.';
     } else if (statusFilter === 'ai') {
       emptyMsg = (getGeminiKey() && getTmdbKey()) ? 'Натисніть «✨ Підібрати з ШІ», щоб отримати персональну підбірку.' : 'Додайте TMDB та Gemini API ключі у ⚙️ Меню.';
-    } else if (statusFilter === 'trending') {
+    } else if (statusFilter === 'trending' || statusFilter === 'netflix_tv' || statusFilter === 'netflix_movie') {
       emptyMsg = getTmdbKey() ? 'Натисніть «Оновити», щоб завантажити Топ-10 із TMDB.' : 'Додайте ключ TMDB API у ⚙️ Меню.';
     } else if (statusFilter === 'dropped') {
       emptyMsg = 'Поки що немає кинутих серіалів чи фільмів.';
@@ -636,9 +706,10 @@ function render() {
       ? `<img src="${s.poster}" alt="${s.title}" loading="lazy" />`
       : `<div class="poster-fallback"><div class="title-art">${s.title}</div></div>`;
 
-    if (statusFilter === 'recommendations' || statusFilter === 'ai' || statusFilter === 'trending') {
+    if (DISCOVERY_MODES.includes(statusFilter)) {
       let topRightBadge = '';
       if (statusFilter === 'trending') topRightBadge = `<div class="badge-tr">#${idx + 1}</div>`;
+      else if (statusFilter === 'netflix_tv' || statusFilter === 'netflix_movie') topRightBadge = `<div class="badge-tr netflix">N #${idx + 1}</div>`;
       else if (statusFilter === 'ai') topRightBadge = `<div class="badge-tr">AI</div>`;
       else if (s.matchCount) topRightBadge = `<div class="badge-tr">Збігів: ${s.matchCount}</div>`;
 
@@ -747,7 +818,7 @@ async function openDetailModal(s, mode) {
         <button class="primary" onclick='addFromSearch(${s.tmdbId}, "${s.mediaType || 'tv'}")'>➕ Додати до списку</button>
       </div>
     `;
-  } else if ((mode === 'recommendations' || mode === 'ai' || mode === 'trending') && s.tmdbId) {
+  } else if (DISCOVERY_MODES.includes(mode) && s.tmdbId) {
     const safeJson = JSON.stringify(s).replace(/'/g, "&apos;");
     actionHtml = `
       <div class="row" style="margin-top:4px;">
@@ -782,7 +853,6 @@ async function openDetailModal(s, mode) {
   if (s.tmdbId && getTmdbKey()) {
     const mType = s.mediaType || 'tv';
 
-    // Трейлер
     try {
       const [ukVids, enVids] = await Promise.all([
         tmdbFetch(`/${mType}/${s.tmdbId}/videos`, { language: 'uk-UA' }).catch(() => ({ results: [] })),
@@ -797,7 +867,6 @@ async function openDetailModal(s, mode) {
       }
     } catch (e) { console.warn('Trailer fetch failed:', e); }
 
-    // Схоже з переглянутого
     try {
       const simArea = document.getElementById('similarArea');
       if (simArea) {
@@ -1344,6 +1413,81 @@ async function refreshTrending() {
     localStorage.setItem(TRENDING_CACHE_KEY, JSON.stringify(trendingCache));
     updateCounts();
     txt.textContent = `🔥 Актуальний Топ-10 фільмів і серіалів зараз (оновлено: ${trendingCache.date}).`;
+    render();
+  } catch (e) {
+    txt.textContent = 'Помилка: ' + e.message;
+  }
+}
+
+function checkDailyNetflix(mediaType) {
+  const isTv = mediaType === 'tv';
+  const cache = isTv ? netflixTvCache : netflixMovieCache;
+  const txt = document.getElementById(isTv ? 'netflixTvStatusText' : 'netflixMovieStatusText');
+  if (!getTmdbKey()) { txt.textContent = 'Додайте TMDB API Key у ⚙️ Меню, щоб завантажити Топ-10 Netflix.'; return; }
+  if (cache.date === getTodayStr() && cache.items.length > 0) {
+    txt.textContent = `${isTv ? '📺 Топ-10 серіалів' : '🎬 Топ-10 фільмів'} Netflix (регіон UA, оновлено: ${cache.date}).`;
+  } else {
+    refreshNetflixTop(mediaType);
+  }
+}
+
+async function refreshNetflixTop(mediaType) {
+  const isTv = mediaType === 'tv';
+  const txt = document.getElementById(isTv ? 'netflixTvStatusText' : 'netflixMovieStatusText');
+  if (!getTmdbKey()) { openSettingsModal(); return; }
+  txt.textContent = `Завантажую ${isTv ? 'Топ-10 серіалів' : 'Топ-10 фільмів'} Netflix...`;
+  try {
+    const data = await tmdbFetch(`/discover/${mediaType}`, {
+      with_watch_providers: '8',
+      watch_region: 'UA',
+      sort_by: 'popularity.desc'
+    });
+    const top10 = (data.results || []).slice(0, 10);
+
+    const enriched = await Promise.all(top10.map(async r => {
+      try {
+        const d = await tmdbFetch(`/${mediaType}/${r.id}`);
+        return {
+          tmdbId: r.id,
+          mediaType,
+          title: d.title || d.name,
+          origTitle: d.original_title || d.original_name || '',
+          imdb: d.vote_average || r.vote_average || null,
+          genres: (d.genres || []).map(g => g.name),
+          yearRange: isTv
+            ? formatYearRange('tv', d.first_air_date, d.last_air_date, d.status)
+            : formatYearRange('movie', d.release_date),
+          seasons: isTv ? d.number_of_seasons : null,
+          episodes: isTv ? d.number_of_episodes : null,
+          showStatus: isTv ? d.status : null,
+          poster: d.poster_path ? 'https://image.tmdb.org/t/p/w500' + d.poster_path : null,
+          desc: d.overview || r.overview || ''
+        };
+      } catch {
+        return {
+          tmdbId: r.id,
+          mediaType,
+          title: r.title || r.name,
+          origTitle: r.original_title || r.original_name || '',
+          imdb: r.vote_average || null,
+          genres: [],
+          yearRange: (r.release_date || r.first_air_date || '').slice(0, 4),
+          poster: r.poster_path ? 'https://image.tmdb.org/t/p/w500' + r.poster_path : null,
+          desc: r.overview || ''
+        };
+      }
+    }));
+
+    const payload = { date: getTodayStr(), items: enriched };
+    if (isTv) {
+      netflixTvCache = payload;
+      localStorage.setItem(NETFLIX_TV_CACHE_KEY, JSON.stringify(payload));
+    } else {
+      netflixMovieCache = payload;
+      localStorage.setItem(NETFLIX_MOVIE_CACHE_KEY, JSON.stringify(payload));
+    }
+    updateCounts();
+    txt.textContent = `${isTv ? '📺 Топ-10 серіалів' : '🎬 Топ-10 фільмів'} Netflix (регіон UA, оновлено: ${payload.date}).`;
     render();
   } catch (e) {
     txt.textContent = 'Помилка: ' + e.message;
