@@ -1,60 +1,66 @@
 {
-  "updated_week": "2026-12-13",
+  "updated_week": "2026-12-20",
   "country": "Ukraine",
   "tv": [
     {
-      "title": "Pride and Prejudice",
-      "week": "2026-12-13",
+      "title": "The Murder of JonBenét Ramsey",
+      "week": "2026-12-20",
       "rank": 1,
       "weeks_in_top10": 2
     },
     {
-      "title": "Trinity",
-      "week": "2026-12-13",
+      "title": "Pride and Prejudice",
+      "week": "2026-12-20",
       "rank": 2,
-      "weeks_in_top10": 2
+      "weeks_in_top10": 3
     },
     {
-      "title": "The Murder of JonBenét Ramsey",
-      "week": "2026-12-13",
+      "title": "Trinity",
+      "week": "2026-12-20",
       "rank": 3,
-      "weeks_in_top10": 1
+      "weeks_in_top10": 3
     },
     {
       "title": "The Bachelor",
-      "week": "2026-12-13",
+      "week": "2026-12-20",
       "rank": 4,
-      "weeks_in_top10": 9
+      "weeks_in_top10": 10
     },
     {
       "title": "The Riot",
-      "week": "2026-12-13",
+      "week": "2026-12-20",
       "rank": 5,
+      "weeks_in_top10": 2
+    },
+    {
+      "title": "Unaccustomed Earth",
+      "week": "2026-12-20",
+      "rank": 6,
       "weeks_in_top10": 1
     },
     {
       "title": "ChiaroScuro",
-      "week": "2026-12-13",
-      "rank": 6,
-      "weeks_in_top10": 5
+      "week": "2026-12-20",
+      "rank": 7,
+      "weeks_in_top10": 6
     },
     {
       "title": "The Body",
-      "week": "2026-12-13",
-      "rank": 7,
-      "weeks_in_top10": 5
-    },
-    {
-      "title": "Formidable Force",
-      "week": "2026-12-13",
+      "week": "2026-12-20",
       "rank": 8,
-      "weeks_in_top10": 3
+      "weeks_in_top10": 6
     },
     {
       "title": "The Voice of Ukraine",
-      "week": "2026-12-13",
+      "week": "2026-12-20",
       "rank": 9,
-      "weeks_in_top10": 5
+      "weeks_in_top10": 6
+    },
+    {
+      "title": "Formidable Force",
+      "week": "2026-12-20",
+      "rank": 10,
+      "weeks_in_top10": 4
     },
     {
       "title": "The Empress",
@@ -175,56 +181,68 @@
       "week": "2026-10-18",
       "rank": 8,
       "weeks_in_top10": 1
-    },
-    {
-      "title": "Haunted Hotel",
-      "week": "2026-10-18",
-      "rank": 9,
-      "weeks_in_top10": 1
     }
   ],
   "movies": [
     {
-      "title": "Bad Day",
-      "week": "2026-12-13",
+      "title": "Proxies",
+      "week": "2026-12-20",
       "rank": 1,
+      "weeks_in_top10": 2
+    },
+    {
+      "title": "Bad Day",
+      "week": "2026-12-20",
+      "rank": 2,
+      "weeks_in_top10": 2
+    },
+    {
+      "title": "Give Me Some Sugah",
+      "week": "2026-12-20",
+      "rank": 3,
       "weeks_in_top10": 1
     },
     {
-      "title": "Proxies",
-      "week": "2026-12-13",
-      "rank": 2,
+      "title": "Dr. Seuss' The Grinch",
+      "week": "2026-12-20",
+      "rank": 4,
+      "weeks_in_top10": 27
+    },
+    {
+      "title": "Ray Gunn",
+      "week": "2026-12-20",
+      "rank": 5,
       "weeks_in_top10": 1
     },
     {
       "title": "In a Holidaze",
-      "week": "2026-12-13",
-      "rank": 3,
-      "weeks_in_top10": 2
-    },
-    {
-      "title": "Dr. Seuss' The Grinch",
-      "week": "2026-12-13",
-      "rank": 4,
-      "weeks_in_top10": 26
-    },
-    {
-      "title": "Spider-Man: Brand New Day",
-      "week": "2026-12-13",
-      "rank": 5,
+      "week": "2026-12-20",
+      "rank": 6,
       "weeks_in_top10": 3
     },
     {
-      "title": "Nobody",
-      "week": "2026-12-13",
-      "rank": 6,
-      "weeks_in_top10": 2
+      "title": "Guarding Stars",
+      "week": "2026-12-20",
+      "rank": 7,
+      "weeks_in_top10": 5
     },
     {
-      "title": "Guarding Stars",
-      "week": "2026-12-13",
-      "rank": 7,
+      "title": "Spider-Man: Brand New Day",
+      "week": "2026-12-20",
+      "rank": 8,
       "weeks_in_top10": 4
+    },
+    {
+      "title": "Nobody",
+      "week": "2026-12-20",
+      "rank": 9,
+      "weeks_in_top10": 3
+    },
+    {
+      "title": "A Deadly Affair: The Pamela Smart Story",
+      "week": "2026-12-20",
+      "rank": 10,
+      "weeks_in_top10": 1
     },
     {
       "title": "Steps",
@@ -345,24 +363,6 @@
       "week": "2026-11-08",
       "rank": 10,
       "weeks_in_top10": 8
-    },
-    {
-      "title": "Drop",
-      "week": "2026-11-01",
-      "rank": 2,
-      "weeks_in_top10": 2
-    },
-    {
-      "title": "UNABOMBER",
-      "week": "2026-11-01",
-      "rank": 7,
-      "weeks_in_top10": 6
-    },
-    {
-      "title": "The Whisper Man",
-      "week": "2026-11-01",
-      "rank": 8,
-      "weeks_in_top10": 10
     }
   ]
 }
